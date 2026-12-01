@@ -1,25 +1,50 @@
-import { it, expect, vi } from 'vitest'
+import { it, expect, vi, beforeEach } from 'vitest'
+import { ref } from 'vue'
 import { screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
+import { useQuery } from '@urql/vue'
 import GuidesView from './GuidesView.vue'
-import { get } from '@/api'
-import { renderWithRouter, makeGuide } from '@/test-utils'
+import type { GuidesQuery } from '../gql/graphql'
+import { renderWithRouter } from '@/test-utils'
 
-vi.mock('@/api', () => ({ get: vi.fn() }))
+// M9 steg 4: listan hämtas via GraphQL. Vi mockar gränsen mot nätverket – useQuery – som i
+// HomeView.test.ts och GuideDetailView.test.ts.
+vi.mock('@urql/vue', () => ({ useQuery: vi.fn() }))
+const mockedUseQuery = vi.mocked(useQuery)
 
-// C1 – fångar fel fältnamn i mallen (t.ex. lengthKm) och fel endpoint.
+const svar = (data: GuidesQuery | undefined, error?: Error) =>
+  ({ data: ref(data), fetching: ref(false), error: ref(error) }) as unknown as ReturnType<
+    typeof useQuery
+  >
+
+type ListGuide = GuidesQuery['guides'][number]
+const makeGuide = (overrides: Partial<ListGuide> = {}): ListGuide => ({
+  id: '1',
+  slug: 'kebnekaise',
+  title: 'Kebnekaise',
+  region: 'Lappland',
+  difficulty: 'medel',
+  lengthKm: 10.7,
+  ingress: null,
+  ...overrides,
+})
+
+beforeEach(() => {
+  mockedUseQuery.mockReset()
+})
+
+// C1 – fångar fel fältnamn i mallen (t.ex. length_km).
 it('shows the guides from the API', async () => {
-  vi.mocked(get).mockResolvedValue([makeGuide()])
+  mockedUseQuery.mockReturnValue(svar({ guides: [makeGuide()] }))
   await renderWithRouter(GuidesView)
 
   expect(await screen.findByRole('link', { name: 'Kebnekaise' })).toBeInTheDocument()
   expect(screen.getByText('Lappland · medel · 10.7 km')).toBeInTheDocument()
-  expect(get).toHaveBeenCalledWith('/guides')
 })
 
-// C2 – rött tills vyn får ett tomt läge (visar ingenting i dag).
+// C2 – fångar att vyn saknar ett tomt läge.
 it('says so when there are no guides', async () => {
-  vi.mocked(get).mockResolvedValue([])
+  mockedUseQuery.mockReturnValue(svar({ guides: [] }))
   await renderWithRouter(GuidesView)
 
   expect(await screen.findByText('Inga guider hittades')).toBeInTheDocument()
@@ -27,7 +52,7 @@ it('says so when there are no guides', async () => {
 
 // C3 – fångar att ett API-fel ger en tom sida utan förklaring.
 it('shows an error when the API fails', async () => {
-  vi.mocked(get).mockRejectedValue(new Error('API svarade 500'))
+  mockedUseQuery.mockReturnValue(svar(undefined, new Error('API svarade 500')))
   await renderWithRouter(GuidesView)
 
   expect(await screen.findByText('Kunde inte hämta guiderna')).toBeInTheDocument()
@@ -35,10 +60,14 @@ it('shows an error when the API fails', async () => {
 
 // C4 – fångar att sökningen blir skiftlägeskänslig eller slutar matcha på landskap.
 it('filters by region, ignoring case', async () => {
-  vi.mocked(get).mockResolvedValue([
-    makeGuide({ id: 1, title: 'Kebnekaise', region: 'Lappland' }),
-    makeGuide({ id: 2, slug: 'helags', title: 'Helags', region: 'Jämtland' }),
-  ])
+  mockedUseQuery.mockReturnValue(
+    svar({
+      guides: [
+        makeGuide({ id: '1', title: 'Kebnekaise', region: 'Lappland' }),
+        makeGuide({ id: '2', slug: 'helags', title: 'Helags', region: 'Jämtland' }),
+      ],
+    }),
+  )
   await renderWithRouter(GuidesView)
 
   await screen.findByText('Helags')
@@ -49,13 +78,22 @@ it('filters by region, ignoring case', async () => {
   expect(screen.queryByText('Helags')).not.toBeInTheDocument()
 })
 
-// Debt 7 (#9): utdraget renderas också orenat via v-html (lagrad XSS).
-it('strips event handlers from the guide excerpt', async () => {
-  vi.mocked(get).mockResolvedValue([
-    makeGuide({ body_html: '<p>Sveriges tak</p><img src="x" onerror="alert(1)">' }),
-  ])
+// M9 steg 4 (skuld 7 och 10): utdraget är ingressen ur CMS:et, insatt som text – en tagg i den
+// blir aldrig ett element. Saknas ingressen visas inget utdrag alls.
+it('shows the ingress as text, and nothing when there is none', async () => {
+  mockedUseQuery.mockReturnValue(
+    svar({
+      guides: [
+        makeGuide({ ingress: 'Sveriges tak <img src="x" onerror="alert(1)">' }),
+        makeGuide({ id: '2', slug: 'helags', title: 'Helags', ingress: null }),
+      ],
+    }),
+  )
   const { container } = await renderWithRouter(GuidesView)
 
-  expect(await screen.findByText('Sveriges tak')).toBeInTheDocument()
-  expect(container.querySelector('[onerror]')).toBeNull()
+  expect(
+    await screen.findByText('Sveriges tak <img src="x" onerror="alert(1)">'),
+  ).toBeInTheDocument()
+  expect(container.querySelector('img')).toBeNull()
+  expect(container.querySelectorAll('.excerpt')).toHaveLength(1)
 })

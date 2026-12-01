@@ -21,7 +21,14 @@ const guideData = (overrides: Partial<NonNullable<GuideQuery['guide']>> = {}): G
     region: 'Lappland',
     difficulty: 'medel',
     lengthKm: 10.7,
-    bodyHtml: '<p>Sveriges tak</p>',
+    body: [
+      {
+        kind: 'paragraph',
+        level: null,
+        runs: [{ text: 'Sveriges tak', bold: false, italic: false, href: null }],
+        items: [],
+      },
+    ],
     notices: [],
     ...overrides,
   },
@@ -68,13 +75,42 @@ it('shows a message instead of loading forever when the guide is missing', async
   expect(screen.queryByText('Laddar…')).not.toBeInTheDocument()
 })
 
-// C7 – Debt 7 (#9): redaktionell HTML renderas renad (tills den flyttas till CMS i steg 4).
-it('strips event handlers from guide HTML', async () => {
+// C7 – M9 steg 4: texten kommer ur CMS:et som block och ritas utan v-html. En tagg i texten
+// förblir text. Svarar CMS:et inte är body tom – då säger sidan det i stället för att vara tom.
+it('renders the guide text from blocks, with tags as text', async () => {
   mockedUseQuery.mockReturnValue(
-    svar(guideData({ bodyHtml: '<p>Sveriges tak</p><img src="x" onerror="alert(1)">' })),
+    svar(
+      guideData({
+        body: [
+          {
+            kind: 'heading',
+            level: 2,
+            runs: [{ text: 'Leden', bold: false, italic: false, href: null }],
+            items: [],
+          },
+          {
+            kind: 'paragraph',
+            level: null,
+            runs: [
+              { text: '<img src="x" onerror="alert(1)">', bold: false, italic: false, href: null },
+            ],
+            items: [],
+          },
+        ],
+      }),
+    ),
   )
   const { container } = await renderWithRouter(GuideDetailView, '/guider/kebnekaise')
 
-  expect(await screen.findByText('Sveriges tak')).toBeInTheDocument()
-  expect(container.querySelector('[onerror]')).toBeNull()
+  expect(await screen.findByRole('heading', { level: 2, name: 'Leden' })).toBeInTheDocument()
+  expect(screen.getByText('<img src="x" onerror="alert(1)">')).toBeInTheDocument()
+  expect(container.querySelector('img')).toBeNull()
+})
+
+it('says so when the guide text could not be fetched', async () => {
+  mockedUseQuery.mockReturnValue(svar(guideData({ body: [] })))
+  await renderWithRouter(GuideDetailView, '/guider/kebnekaise')
+
+  expect(await screen.findByText('Guidens text kunde inte hämtas just nu.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Kebnekaise' })).toBeInTheDocument()
 })
