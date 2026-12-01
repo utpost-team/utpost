@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useQuery } from '@urql/vue'
 import { graphql } from '../gql'
 import { elevationGain } from '@/lib/elevation'
+import { formatKm } from '@/lib/format'
 import PhotoUpload from '@/components/PhotoUpload.vue'
 
 // M6: portad från web/src/pages/TourDetail.jsx. React-versionen hämtade /api/tours/:id
@@ -39,17 +40,16 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('sv-SE')
 
 <template>
   <p v-if="error" role="alert">Kunde inte hämta turen</p>
-  <p v-else-if="fetching || !data">Laddar...</p>
+  <p v-else-if="fetching || !data">Laddar…</p>
   <p v-else-if="!tour">Turen finns inte</p>
   <article v-else>
     <h1>{{ tour.title }}</h1>
     <p class="muted">
-      {{ Math.round(tour.distanceM / 100) / 10 }} km · {{ tour.logs.length }} mätpunkter ·
-      {{ climb }} höjdmeter
+      {{ formatKm(tour.distanceM) }} · {{ tour.logs.length }} mätpunkter · {{ climb }} höjdmeter
     </p>
-    <p v-if="tour.notes">{{ tour.notes }}</p>
+    <p v-if="tour.notes" class="prose">{{ tour.notes }}</p>
     <h2>Mätpunkter</h2>
-    <ol class="logs">
+    <ol class="list">
       <li v-for="(log, i) in tour.logs" :key="i">
         {{ time(log.recordedAt) }} · {{ log.elevationM ?? '-' }} m ·
         {{ log.heartRate ?? '-' }} slag/min

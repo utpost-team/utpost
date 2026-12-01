@@ -63,7 +63,7 @@ const { data, fetching, error } = useQuery({ query: GuideDocument, variables })
   <p v-if="error" role="alert">Kunde inte hämta guiden: {{ error.message }}</p>
   <p v-else-if="fetching || !data">Laddar…</p>
   <p v-else-if="!data.guide" role="alert">Det finns ingen guide som heter så.</p>
-  <article v-else class="guide">
+  <article v-else>
     <h1>{{ data.guide.title }}</h1>
     <p class="muted">
       {{ data.guide.region }} · {{ data.guide.difficulty }} · {{ data.guide.lengthKm }} km
@@ -71,19 +71,9 @@ const { data, fetching, error } = useQuery({ query: GuideDocument, variables })
     <!-- M9: notiserna för den här guiden kommer ur CMS:et, som data. -->
     <NoticeList :notices="data.guide.notices" />
     <!-- M9 steg 4: guidens text ur CMS:et, som block. Tom lista = CMS:et svarade inte (eller är avstängt). -->
-    <div v-if="data.guide.body.length" class="body">
+    <div v-if="data.guide.body.length" class="prose">
       <RichBlocks :blocks="data.guide.body" />
     </div>
     <p v-else class="muted">Guidens text kunde inte hämtas just nu.</p>
   </article>
 </template>
-
-<style scoped>
-.muted {
-  color: #777;
-  font-size: 14px;
-}
-.body {
-  max-width: 70ch;
-}
-</style>

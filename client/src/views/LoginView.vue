@@ -36,7 +36,7 @@ const submit = async () => {
 <template>
   <div class="login">
     <h1>Logga in</h1>
-    <form @submit.prevent="submit">
+    <form class="stack" @submit.prevent="submit">
       <label>
         E-post
         <input v-model="email" type="email" autocomplete="username" required />
@@ -45,8 +45,8 @@ const submit = async () => {
         Lösenord
         <input v-model="password" type="password" autocomplete="current-password" required />
       </label>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <button type="submit" :disabled="busy">Logga in</button>
+      <p v-if="error" role="alert" class="error">{{ error }}</p>
+      <button type="submit" class="btn-primary" :disabled="busy">Logga in</button>
     </form>
   </div>
 </template>
@@ -56,17 +56,8 @@ const submit = async () => {
   max-width: 360px;
 }
 label {
-  display: block;
-  margin: 12px 0;
-}
-input {
-  display: block;
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #ccc;
-  margin-top: 4px;
-}
-button {
-  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 </style>

@@ -4,6 +4,7 @@ import { useQuery } from '@urql/vue'
 import { graphql } from '../gql'
 import { useAuthStore } from '../stores/auth'
 import NoticeList from '../components/NoticeList.vue'
+import { formatKm } from '../lib/format'
 
 // Startsidan i React-klienten (web/, borttagen i M6) gjorde fem REST-anrop och använde
 // en bråkdel av svaren – skuld 6. Här är samma sida med EN fråga som ber om exakt de fält
@@ -67,7 +68,7 @@ const { data, fetching, error } = useQuery({ query: HomeDocument, variables, req
   <p v-if="error" role="alert">Kunde inte hämta startsidan: {{ error.message }}</p>
   <p v-else-if="fetching || !data">Laddar…</p>
   <div v-else>
-    <section class="hero">
+    <section>
       <h1>Hitta din nästa tur</h1>
       <p>{{ data.guides.length }} guider i {{ data.regions.length }} landskap.</p>
     </section>
@@ -89,7 +90,7 @@ const { data, fetching, error } = useQuery({ query: HomeDocument, variables, req
     <ul class="list">
       <li v-for="t in data.tours" :key="t.id">
         <RouterLink :to="`/turer/${t.id}`">{{ t.title }}</RouterLink>
-        <span class="muted"> {{ Math.round(t.distanceM / 100) / 10 }} km</span>
+        <span class="muted"> {{ formatKm(t.distanceM) }}</span>
       </li>
     </ul>
 
@@ -102,16 +103,3 @@ const { data, fetching, error } = useQuery({ query: HomeDocument, variables, req
     </ul>
   </div>
 </template>
-
-<style scoped>
-.hero {
-  padding: 24px 0;
-}
-.list {
-  padding-left: 18px;
-}
-.muted {
-  color: #777;
-  font-size: 14px;
-}
-</style>

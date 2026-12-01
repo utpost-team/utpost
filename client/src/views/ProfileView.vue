@@ -50,6 +50,6 @@ function handleLogout() {
         <RouterLink :to="`/turer/${t.id}`">{{ t.title }}</RouterLink>
       </li>
     </ul>
-    <button @click="handleLogout">Logga ut</button>
+    <p><button @click="handleLogout">Logga ut</button></p>
   </div>
 </template>

@@ -19,10 +19,10 @@ function handleLogout() {
       <RouterLink to="/turer">Turer</RouterLink>
 
       <template v-if="auth.isLoggedIn">
-        <RouterLink to="/profil" class="user-greeting"
+        <RouterLink to="/profil" class="muted"
           >Inloggad som {{ auth.user?.display_name }}</RouterLink
         >
-        <button class="btn-logout" @click="handleLogout">Logga ut</button>
+        <button @click="handleLogout">Logga ut</button>
       </template>
       <template v-else>
         <RouterLink to="/logga-in">Logga in</RouterLink>
@@ -34,27 +34,26 @@ function handleLogout() {
 <style scoped>
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 0;
-  border-bottom: 1px solid #ddd;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
 }
 .logo {
-  font-weight: bold;
+  font-weight: 700;
   font-size: 1.25rem;
   text-decoration: none;
   color: inherit;
 }
 nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 16px;
 }
-.user-greeting {
-  font-size: 0.9rem;
-  color: #555;
-}
-.btn-logout {
-  cursor: pointer;
+nav a.router-link-active {
+  font-weight: 600;
 }
 </style>

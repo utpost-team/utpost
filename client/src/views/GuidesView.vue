@@ -42,10 +42,10 @@ const guides = computed(() =>
 <template>
   <div>
     <h1>Guider</h1>
-    <div class="searchrow">
+    <form class="row" @submit.prevent="search">
       <input v-model="query" placeholder="Sök på namn eller landskap" />
-      <button class="btn-primary" @click="search">Sök</button>
-    </div>
+      <button type="submit" class="btn-primary">Sök</button>
+    </form>
     <p v-if="error" role="alert">Kunde inte hämta guiderna</p>
     <p v-else-if="fetching || !data">Laddar…</p>
     <p v-else-if="guides.length === 0">Inga guider hittades</p>
@@ -61,11 +61,3 @@ const guides = computed(() =>
     </div>
   </div>
 </template>
-
-<style scoped>
-.card {
-  border: 1px solid #ddd;
-  padding: 12px;
-  border-radius: 4px;
-}
-</style>

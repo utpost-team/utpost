@@ -48,7 +48,7 @@ it('says so when the tour does not exist', async () => {
   await renderWithRouter(TourDetailView, '/turer/999')
 
   expect(await screen.findByText('Turen finns inte')).toBeInTheDocument()
-  expect(screen.queryByText('Laddar...')).not.toBeInTheDocument()
+  expect(screen.queryByText('Laddar…')).not.toBeInTheDocument()
 })
 
 // C15 – ett API-fel visar ett fel.
