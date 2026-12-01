@@ -38,7 +38,7 @@ Vi behövde bestämma vad som ska testas, på vilken nivå, och vad vi medvetet 
 | `GuidesView` – laddad, tom, API-fel | Komponent | Det användaren ser beror på vyns tillstånd. Testas genom det som renderas. | Nej, planerat |
 | `GuidesView` – sökning | Komponent | Sökningen ligger i vyn. Testas som användaren gör: skriv, klicka, läs listan. | Nej, planerat |
 | `GuideDetailView` – laddad, hittas inte/API-fel | Komponent | Sluggen kommer från routen. Ska visa fel, inte fastna på "Laddar...". | Nej, planerat |
-| HTML-sanering av `body_html` (Debt 7, #9) | Komponent | Felet syns först när HTML:en hamnar i DOM:en via `v-html`. | Nej, planerat regressionstest (rött före fix) |
+| HTML-sanering av `body_html` (Debt 7, #9) | Komponent | Felet syns först när HTML:en hamnar i DOM:en via `v-html`. | Inaktuellt sedan M9: `v-html` är borta, guidens text kommer ur CMS:et som data och renderas av `RichBlocks.vue` (`RichBlocks.test.ts` visar att en tagg blir text) |
 | `ToursView` – laddad, tom, API-fel | Komponent | Som ovan. Tabellen räknar om meter till km och visar antal bilder. | Nej, planerat |
 | `ToursView` – tur utan användare (Debt 10, #12) | Komponent | Utan foreign keys kan `user` saknas. Vyn ska inte krascha. | Nej, planerat |
 | `LoginView` – fel lösenord | Komponent | Användaren ska se API:ets meddelande och stanna kvar på sidan. | Nej, planerat |
