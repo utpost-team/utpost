@@ -25,7 +25,7 @@ Schemat i SDL (`api/src/graphql/schema.js`) definierar domänmodellerna:
 - **Query:** `guides`, `popularGuides(limit)`, `guide(slug)`, `regions`, `tours(limit)`, `tour(id)`.
 - **Mutation:** `createTour(input: CreateTourInput!): Tour!`.
 
-Fälten är döpta enligt JavaScript/klient-standard med camelCase (`lengthKm`, `bodyHtml`, `heroImage`, `updatedAt`, `startedAt`, `distanceM`, `displayName`) i stället för Postgres-kolumnernas snake_case. Översättningen hanteras av fältresolvers i `api/src/graphql/resolvers.js`.
+Fälten är döpta enligt JavaScript/klient-standard med camelCase (`lengthKm`, `heroImage`, `updatedAt`, `startedAt`, `distanceM`, `displayName`) i stället för Postgres-kolumnernas snake_case. Översättningen hanteras av fältresolvers i `api/src/graphql/resolvers.js`.
 
 **Medvetet exkluderat ur schemat:**
 - `User.password_hash` – finns på databasraden men exponeras inte i schemat och kan därför aldrig läcka till klienter.
