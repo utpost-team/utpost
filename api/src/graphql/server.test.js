@@ -185,4 +185,16 @@ describe("GraphQL-API:et mot riktig databas", () => {
     });
     expect(somMedlem.errors[0].extensions.code).toBe("FORBIDDEN");
   });
+
+  // M9 steg 4: guidens text och ingress kommer ur CMS:et. Utan nycklar (pipelinen) är texten
+  // tom och ingressen null – men frågan fungerar, och guiden visas ändå.
+  it("guides: body och ingress fungerar utan CMS", async () => {
+    const { data, errors } = await graphql(
+      "{ guides { slug title ingress body { kind level runs { text } items { runs { text } } } } }",
+    );
+    expect(errors).toBeUndefined();
+    expect(data.guides.length).toBeGreaterThan(0);
+    expect(data.guides[0].body).toEqual([]);
+    expect(data.guides[0].ingress).toBeNull();
+  });
 });

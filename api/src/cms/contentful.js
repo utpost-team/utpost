@@ -33,23 +33,46 @@ const safeHref = (uri) => (typeof uri === 'string' && /^(https?:\/\/|\/)/.test(u
 
 // Rich text i Contentful är inte HTML utan ett träd av noder: ett dokument med stycken, och i
 // styckena textbitar med märken (fet, kursiv) och länkar. Här formas trädet om till det schemat
-// lovar: stycken av textbitar. Blocktyper vi inte känner till hoppas över – det är här ni bygger
-// ut när guiderna flyttar in (rubriker, listor, bilder).
-export const toParagraphs = (document) => {
-  const has = (node, mark) => (node.marks ?? []).some((m) => m.type === mark);
-  const runs = (nodes, href = null) =>
-    (nodes ?? []).flatMap((node) => {
-      if (node.nodeType === 'text') {
-        return node.value ? [{ text: node.value, bold: has(node, 'bold'), italic: has(node, 'italic'), href }] : [];
-      }
-      if (node.nodeType === 'hyperlink') return runs(node.content, safeHref(node.data?.uri));
-      return [];
-    });
-  return (document?.content ?? [])
+// lovar. Blocktyper vi inte känner till hoppas över – hellre en bit text för lite än en okänd
+// nod som blir något vi inte har bestämt hur det ska se ut.
+const has = (node, mark) => (node.marks ?? []).some((m) => m.type === mark);
+const toRuns = (nodes, href = null) =>
+  (nodes ?? []).flatMap((node) => {
+    if (node.nodeType === 'text') {
+      return node.value ? [{ text: node.value, bold: has(node, 'bold'), italic: has(node, 'italic'), href }] : [];
+    }
+    if (node.nodeType === 'hyperlink') return toRuns(node.content, safeHref(node.data?.uri));
+    return [];
+  });
+
+// Notiser: bara stycken.
+export const toParagraphs = (document) =>
+  (document?.content ?? [])
     .filter((node) => node.nodeType === 'paragraph')
-    .map((node) => ({ runs: runs(node.content) }))
+    .map((node) => ({ runs: toRuns(node.content) }))
     .filter((paragraph) => paragraph.runs.length > 0);
-};
+
+// Guider (M9 steg 4): stycken, rubriker och punktlistor – schemats Block. kind säger vad blocket
+// ÄR; hur en rubrik eller lista ser ut bestämmer klienten. En listpunkt i Contentful är en
+// list-item med stycken i; vi slår ihop dem till en punkt med textbitar.
+const HEADINGS = { 'heading-2': 2, 'heading-3': 3 };
+export const toBlocks = (document) =>
+  (document?.content ?? []).flatMap((node) => {
+    if (node.nodeType === 'paragraph' || HEADINGS[node.nodeType]) {
+      const runs = toRuns(node.content);
+      if (runs.length === 0) return [];
+      const heading = HEADINGS[node.nodeType];
+      return [{ kind: heading ? 'heading' : 'paragraph', level: heading ?? null, runs, items: [] }];
+    }
+    if (node.nodeType === 'unordered-list') {
+      const items = (node.content ?? [])
+        .filter((item) => item.nodeType === 'list-item')
+        .map((item) => ({ runs: toParagraphs(item).flatMap((paragraph) => paragraph.runs) }))
+        .filter((item) => item.runs.length > 0);
+      return items.length ? [{ kind: 'list', level: null, runs: [], items }] : [];
+    }
+    return [];
+  });
 
 // Contentfuls post → schemats Notice. Fälten heter som redaktionen kallar dem (rubrik, niva);
 // schemat håller sig till engelska som resten av API:et. Ett utkast kan sakna fält – därav ??.
@@ -65,10 +88,15 @@ const toNotice = (entry, status = 'published') => ({
 // Cachen: Contentful räknar varje anrop (gratisnivån har ett tak per månad), och en notis ändras
 // några gånger i veckan – inte 50 gånger i sekunden. Därför hämtar vi högst en gång i minuten och
 // svarar ur minnet däremellan. Priset: en publicerad ändring syns efter upp till en minut.
+// Guiderna har en egen cache med samma livslängd. Webhooken (routes/cms.js) tömmer båda: när
+// redaktören publicerar en ändrad guide syns den direkt, inte först efter en minut.
 let cache = { at: 0, notices: null };
 let pending = null; // anropet till Contentful som pågår just nu, om något gör det
+let guideCache = { at: 0, guides: null };
+let guidesPending = null;
 export const clearCmsCache = () => {
   cache = { at: 0, notices: null };
+  guideCache = { at: 0, guides: null };
 };
 
 const fetchNotices = async () => {
@@ -95,6 +123,40 @@ export const publishedNotices = async () => {
     pending = null;
   });
   return pending;
+};
+
+// Contentfuls guide → det resolvern behöver. guideId är guidens id i Postgres – nyckeln som
+// kopplar ihop posten med raden (sluggarna slumpas av seed och går inte att lita på).
+const toGuide = (entry) => ({
+  guideId: Number(entry.fields?.guideId),
+  ingress: entry.fields?.ingress ?? null,
+  body: toBlocks(entry.fields?.text),
+});
+
+const fetchGuides = async () => {
+  try {
+    const list = (await entries('guide')).map(toGuide).filter((guide) => Number.isInteger(guide.guideId));
+    const guides = new Map(list.map((guide) => [guide.guideId, guide]));
+    console.log(`cms: hämtade ${guides.size} publicerade guidetexter från Contentful`);
+    guideCache = { at: Date.now(), guides };
+    return guides;
+  } catch (err) {
+    console.error(`cms: kunde inte hämta guidetexter (${err.message}) – svarar med ${guideCache.guides ? 'det senast hämtade' : 'inga texter'}`);
+    return guideCache.guides ?? new Map();
+  }
+};
+
+// Alla publicerade guidetexter i ETT anrop, som en Map guideId → { guideId, ingress, body }.
+// Guidelistan frågar efter ingressen för varje guide: samma knep som för notiserna – en cachad
+// hämtning, och alla som frågar medan den pågår väntar på samma svar. Opublicerade guider finns
+// bara som utkast i Contentful, och dem ger delivery-API:et inte ut.
+export const publishedGuides = async () => {
+  if (!cmsConfigured()) return new Map();
+  if (guideCache.guides && Date.now() - guideCache.at < config.cmsCacheSeconds * 1000) return guideCache.guides;
+  guidesPending ??= fetchGuides().finally(() => {
+    guidesPending = null;
+  });
+  return guidesPending;
 };
 
 // Förhandsgranskningen: preview-API:et ger senaste versionen av allt. Vi hämtar det publicerade
