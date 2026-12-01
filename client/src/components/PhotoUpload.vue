@@ -76,21 +76,17 @@ async function onFile(event: Event) {
 
 <style scoped>
 .photo-upload {
-  margin-top: 2rem;
+  margin-top: 32px;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 8px;
 }
-
-.error {
-  color: #e53e3e;
-}
-
 .cold {
-  margin-left: 0.5rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 0.25rem;
-  background: #2b6cb0;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--info-border);
   color: #fff;
   font-size: 0.85em;
 }

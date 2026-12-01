@@ -4,10 +4,10 @@ import AppHeader from './components/AppHeader.vue'
 </script>
 
 <template>
-  <AppHeader />
-  <main>
-    <RouterView />
-  </main>
+  <div class="container">
+    <AppHeader />
+    <main>
+      <RouterView />
+    </main>
+  </div>
 </template>
-
-<style scoped></style>
