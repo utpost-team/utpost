@@ -6,10 +6,13 @@ export const typeDefs = /* GraphQL */ `
     region: String!
     difficulty: String!
     lengthKm: Float!
-    bodyHtml: String!
     heroImage: String
     published: Boolean!
     updatedAt: String!
+    "Guidens text ur CMS:et (M9), som data. Tom lista = texten kunde inte hämtas"
+    body: [Block!]!
+    "Kort ingress ur CMS:et, för listor"
+    ingress: String
     "Redaktionens notiser som gäller just den här guiden (M9) – ur CMS:et, ihopkopplade här"
     notices: [Notice!]!
   }
@@ -25,6 +28,17 @@ export const typeDefs = /* GraphQL */ `
 
   type Paragraph {
     runs: [TextRun!]!
+  }
+
+  "Ett block i en rich text-text. kind: paragraph, heading eller list – vad blocket ÄR, inte hur det ser ut"
+  type Block {
+    kind: String!
+    "Rubriknivå (2 eller 3) när kind är heading"
+    level: Int
+    "Texten för paragraph och heading"
+    runs: [TextRun!]!
+    "Punkterna när kind är list"
+    items: [Paragraph!]!
   }
 
   "En notis från redaktionen. Innehållet bor i CMS:et (M9), inte i databasen."

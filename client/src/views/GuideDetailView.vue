@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useQuery } from '@urql/vue'
-import DOMPurify from 'dompurify'
 import { graphql } from '../gql'
 import NoticeList from '../components/NoticeList.vue'
+import RichBlocks from '../components/RichBlocks.vue'
 
 // Detaljvyn: frågan tar en variabel ($slug) och hämtar guiden samt dess notiser ur GraphQL-API:et.
 // Codegen genererar typen för variablerna och svaret ur schemat.
+// M9 steg 4: guidens text (body) kommer ur CMS:et som block – inte som HTML ur databasen.
 const GuideDocument = graphql(/* GraphQL */ `
   query Guide($slug: String!) {
     guide(slug: $slug) {
@@ -16,7 +17,24 @@ const GuideDocument = graphql(/* GraphQL */ `
       region
       difficulty
       lengthKm
-      bodyHtml
+      body {
+        kind
+        level
+        runs {
+          text
+          bold
+          italic
+          href
+        }
+        items {
+          runs {
+            text
+            bold
+            italic
+            href
+          }
+        }
+      }
       notices {
         id
         title
@@ -50,10 +68,13 @@ const { data, fetching, error } = useQuery({ query: GuideDocument, variables })
     <p class="muted">
       {{ data.guide.region }} · {{ data.guide.difficulty }} · {{ data.guide.lengthKm }} km
     </p>
-    <!-- M9: notiserna för den här guiden kommer ur CMS:et, som data. Jämför med raden under. -->
+    <!-- M9: notiserna för den här guiden kommer ur CMS:et, som data. -->
     <NoticeList :notices="data.guide.notices" />
-    <!-- Redaktionens HTML ur databasen (skuld 10). Rå HTML från servern – flyttar till CMS i steg 4. -->
-    <div class="body" v-html="DOMPurify.sanitize(data.guide.bodyHtml)" />
+    <!-- M9 steg 4: guidens text ur CMS:et, som block. Tom lista = CMS:et svarade inte (eller är avstängt). -->
+    <div v-if="data.guide.body.length" class="body">
+      <RichBlocks :blocks="data.guide.body" />
+    </div>
+    <p v-else class="muted">Guidens text kunde inte hämtas just nu.</p>
   </article>
 </template>
 

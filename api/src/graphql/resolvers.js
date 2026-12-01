@@ -71,13 +71,20 @@ export const resolvers = {
   // Fältresolvers: översätter kolumnnamn till schemats namn.
   Guide: {
     lengthKm: (guide) => guide.length_km,
-    bodyHtml: (guide) => guide.body_html,
     heroImage: (guide) => guide.hero_image,
     updatedAt: (guide) => iso(guide.updated_at),
     // M9: guiden bor i Postgres, notisen i CMS:et – och här möts de i samma svar. Det som kopplar
     // ihop dem är sluggen, som redaktören skriver i notisens fält guideSlug.
     notices: async (guide, args, { cms }) =>
       (await cms.notices()).filter((notice) => notice.guideSlug === guide.slug),
+    // M9 steg 4: guidens text bor i CMS:et, resten av guiden (titel, region, längd …) i Postgres.
+    // Kopplas ihop på guidens id, som redaktionens post har i fältet guideId. body_html i
+    // databasen läses inte längre av GraphQL. Saknas texten (CMS:et avstängt, nere, eller guiden
+    // inte publicerad där) blir body [] och ingress null – sidan visas ändå.
+    body: async (guide, args, { cms }) =>
+      (await cms.guides()).get(Number(guide.id))?.body ?? [],
+    ingress: async (guide, args, { cms }) =>
+      (await cms.guides()).get(Number(guide.id))?.ingress ?? null,
   },
 
   User: {
