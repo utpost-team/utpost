@@ -1,0 +1,45 @@
+# Prestanda
+
+*Skrivs i M10. Siffrorna kommer ur `npm run perf`: Lighthouse mot den körande appen, som en mobil på långsamt 4G. En mätning per rad, avrundad. Ni ska kunna säga vad ni ändrade, vilken siffra det flyttade och hur mycket – inte mäta samma sak fem gånger.*
+
+## Före
+
+*Klistra in tabellen från `npm run perf -- --fore`, körd innan ni ändrade något. Filen `perf-fore.json` committas.*
+
+| Sida | LCP | CLS | JavaScript | Bilder | Totalt |
+|---|---|---|---|---|---|
+| Startsidan | 2 s | 0,01 | 147 kB | 0 kB | 165 kB |
+| En guide | 1,9 s | 0,01 | 147 kB | 0 kB | 159 kB |
+| En tur | 1,9 s | 0,01 | 147 kB | 0 kB | 159 kB |
+
+**Vad som är LCP-elementet på startsidan:** Textstycket `p` i den första notisen (`section.notices > article.notice > p`: *"Redaktionen går igenom lederna inför vintern. Uppdaterade guider kommer i december..."*).
+
+## Optimeringarna
+
+*Minst tre. En rad per ändring, mätt direkt efter den. "Siffran" är den ni ville flytta, inte alla.*
+
+| # | Vad vi ändrade | Siffran vi ville flytta | Före | Efter | PR |
+|---|---|---|---|---|---|
+| 1 | | | | | |
+| 2 | | | | | |
+| 3 | | | | | |
+
+## Efter
+
+*Tabellen från den sista `npm run perf`, med procenten mot före-värdet.*
+
+## Budgeten
+
+Gränserna i `lighthouserc.json` under `assert`:
+
+- **`total-byte-weight <= 200000` (`error`):** Total överförd datamängd över nätet (ca 200 kB), satt strax över vårt före-värde på 165 kB (Startsidan). Stoppar en merge om nya tunga resurser eller ooptimerade bilder läggs till.
+- **`resource-summary:script:size <= 165000` (`error`):** Total JavaScript-storlek (ca 165 kB), satt strax över vårt före-värde på ~150 kB (150 103 byte). Stoppar en merge om ny JS-vikt smyger in i bundlen.
+- **`cumulative-layout-shift <= 0.1` (`error`):** Googles gräns för bra visuell stabilitet (vårt före-värde ligger på 0,01). Stoppar en merge om sidan börjar hoppa vid laddning.
+- **`largest-contentful-paint <= 2500` (`warn`):** 2,5 s (Googles gräns för bra LCP, vårt före-värde är 1,9–2,0 s). Satt som `warn` i stället för `error` eftersom laddningstiden varierar beroende på vilken GitHub Actions-runner jobbet råkar få, till skillnad från byte-storlekarna som är deterministiska.
+
+**Röd pipelinekörning där budgeten sa nej (med labbets ursprungliga gräns på `150000` byte för `resource-summary:script:size`, mot faktiska `150103` byte):**
+https://github.com/utpost-team/utpost/actions/runs/46844636759/job/143333671506
+
+## Det vi lät vara
+
+*En eller två saker ni såg men inte lagade, och varför. En flaskhals man känner till och har valt att leva med är också ett beslut.*
