@@ -20,7 +20,7 @@
 
 | # | Vad vi ändrade | Siffran vi ville flytta | Före | Efter | PR |
 |---|---|---|---|---|---|
-| 1 | `gzip` i nginx för js, css, json och svg (`client/nginx.conf.template`). JS-bundlen gick tidigare okomprimerad över nätet. | JavaScript kB (överfört), alla tre sidor | 147 kB | 60 kB (−59 %) | PR_GZIP |
+| 1 | `gzip` i nginx för js, css, json och svg (`client/nginx.conf.template`). JS-bundlen gick tidigare okomprimerad över nätet. | JavaScript kB (överfört), alla tre sidor | 147 kB | 60 kB (−59 %) | [#100](https://github.com/utpost-team/utpost/pull/100) |
 | 2 | | | | | |
 | 3 | | | | | |
 
