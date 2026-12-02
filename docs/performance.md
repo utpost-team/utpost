@@ -22,7 +22,7 @@
 |---|---|---|---|---|---|
 | 1 | `gzip` i nginx för js, css, json och svg (`client/nginx.conf.template`). JS-bundlen gick tidigare okomprimerad över nätet. | JavaScript kB (överfört), alla tre sidor | 147 kB | 60 kB (−59 %) | [#100](https://github.com/utpost-team/utpost/pull/100) |
 | 2 | Lata routes: `() => import(...)` för alla vyer utom startsidan (`client/src/router/index.js`). Vite bygger en chunk per vy, så startsidan laddar inte längre guide-, tur-, profil- och inloggningsvyerna. | JavaScript kB på startsidan | 60 kB (61 349 byte) | 58 kB (58 947 byte, −4 %) | [#101](https://github.com/utpost-team/utpost/pull/101) |
-| 3 | | | | | |
+| 3 | Startsidans fråga hämtade alla 40 guider (fem fält var) för att räkna dem och lista dem längst ner. Nu frågar den efter det nya fältet `guideCount` (`count(*)` i databasen) och länkar till `/guider` för hela listan. | Storleken på startsidans GraphQL-svar | 7 964 byte (2 490 överfört) | 2 415 byte (1 632 överfört), −70 % | [#103](https://github.com/utpost-team/utpost/pull/103) |
 | 1b | Följdfix till #1: `application/graphql-response+json` i `gzip_types`. urql ber om den typen, så GraphQL-svaren gick fortfarande okomprimerade efter #100. | Totalt kB på startsidan (GraphQL-svaret) | 74 kB (svaret 8 704 byte) | 68 kB (svaret 2 490 byte, −71 %) | [#102](https://github.com/utpost-team/utpost/pull/102) |
 
 ## Efter

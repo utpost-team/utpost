@@ -43,15 +43,7 @@ describe('HomeView', () => {
             body: [{ runs: [{ text: 'Bron lagas.', bold: false, italic: false, href: null }] }],
           },
         ],
-        guides: [
-          {
-            slug: 'kebnekaise',
-            title: 'Kebnekaise',
-            region: 'Lappland',
-            difficulty: 'svår',
-            lengthKm: 18,
-          },
-        ],
+        guideCount: 1,
         popularGuides: [{ slug: 'kebnekaise', title: 'Kebnekaise', region: 'Lappland' }],
         regions: ['Lappland', 'Småland'],
         tours: [{ id: '7', title: 'Kvällstur', distanceM: 8400 }],
@@ -60,6 +52,7 @@ describe('HomeView', () => {
     renderView()
 
     expect(await screen.findByText('1 guider i 2 landskap.')).toBeInTheDocument()
+    expect(screen.getByText('Se alla 1 guider')).toBeInTheDocument()
     expect(screen.getByText('Kvällstur')).toBeInTheDocument()
     expect(screen.getByText('8.4 km')).toBeInTheDocument()
     // M9: notisen kommer i samma svar, och en anonym besökare får ingen förhandsgranskning
@@ -70,7 +63,7 @@ describe('HomeView', () => {
 
   it('redaktören kan slå på förhandsgranskningen: frågan ställs om med preview och utan cache', async () => {
     mockedUseQuery.mockReturnValue(
-      svar({ notices: [], guides: [], popularGuides: [], regions: [], tours: [] }),
+      svar({ notices: [], guideCount: 0, popularGuides: [], regions: [], tours: [] }),
     )
     const auth = useAuthStore()
     auth.user = {

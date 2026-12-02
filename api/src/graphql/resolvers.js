@@ -9,6 +9,9 @@ export const resolvers = {
   Query: {
     guides: async (_, args, { query }) =>
       (await query("select * from guides order by updated_at desc")).rows,
+    // M10: startsidan hämtade alla guider bara för att räkna dem. count(*) i databasen i stället.
+    guideCount: async (_, args, { query }) =>
+      (await query("select count(*)::int as n from guides")).rows[0].n,
     popularGuides: async (_, { limit }, { query }) =>
       (
         await query(
