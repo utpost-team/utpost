@@ -138,6 +138,20 @@ th {
   border-radius: 4px;
   padding: 12px 16px;
 }
+/* M10: guidernas bilder. width/height på <img> ger proportionerna, height: auto skalar dem. */
+.hero-img,
+.card-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.hero-img {
+  margin-top: 16px;
+}
+.card-img {
+  margin-bottom: 8px;
+}
 .card h3 {
   margin-top: 0;
 }

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useQuery } from '@urql/vue'
 import { graphql } from '../gql'
+import { heroImage, HERO_WIDTH, HERO_HEIGHT } from '../lib/heroImage'
 
 // Guidelistan. M9 steg 4: hämtas via GraphQL i stället för REST (/api/guides), så att utdraget
 // kan komma ur CMS:et: ingress är redaktionens korta text, som data. Tidigare var utdraget de
@@ -17,6 +18,7 @@ const GuidesDocument = graphql(/* GraphQL */ `
       region
       difficulty
       lengthKm
+      heroImage
       ingress
     }
   }
@@ -51,6 +53,21 @@ const guides = computed(() =>
     <p v-else-if="guides.length === 0">Inga guider hittades</p>
     <div v-else class="grid">
       <div v-for="guide in guides" :key="guide.id" class="card">
+        <!-- M10: 40 kort, de flesta under skärmkanten. loading="lazy" hämtar en bild först när
+             kortet närmar sig skärmen. sizes: ett kort är högst ~300 px brett (gridet), hela
+             bredden på en smal mobil. -->
+        <img
+          v-if="heroImage(guide.heroImage)"
+          class="card-img"
+          :src="heroImage(guide.heroImage)!.src"
+          :srcset="heroImage(guide.heroImage)!.srcset"
+          sizes="(max-width: 600px) calc(100vw - 64px), 300px"
+          :width="HERO_WIDTH"
+          :height="HERO_HEIGHT"
+          loading="lazy"
+          decoding="async"
+          alt=""
+        />
         <h3>
           <RouterLink :to="`/guider/${guide.slug}`">{{ guide.title }}</RouterLink>
         </h3>
