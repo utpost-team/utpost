@@ -11,6 +11,15 @@ server {
   root /usr/share/nginx/html;
   server_tokens off;   # M8: nginx skriver inte ut sin version i svaren (A02)
 
+  # M10: komprimera text innan den går över nätet. Utan det skickades JS-bundlen (~150 kB)
+  # okomprimerad. text/html komprimeras alltid när gzip är på; resten måste listas.
+  # gzip_vary lägger till "Vary: Accept-Encoding" så att en cache inte ger en okomprimerad
+  # kopia till en browser som klarar gzip, eller tvärtom. Små svar lönar sig inte att packa.
+  gzip on;
+  gzip_vary on;
+  gzip_min_length 1024;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
   # Vue Router sköter adresserna i browsern. /guider/kebnekaise finns inte som fil –
   # hittas ingen fil skickas index.html, och routern tar det därifrån.
   location / {
