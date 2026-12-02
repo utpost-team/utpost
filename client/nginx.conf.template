@@ -18,7 +18,9 @@ server {
   gzip on;
   gzip_vary on;
   gzip_min_length 1024;
-  gzip_types text/css application/javascript application/json image/svg+xml;
+  # application/graphql-response+json är typen API:et svarar med när urql ber om den (Accept-
+  # headern). Den räknas inte som application/json, så utan den gick alla GraphQL-svar okomprimerade.
+  gzip_types text/css application/javascript application/json application/graphql-response+json image/svg+xml;
 
   # Vue Router sköter adresserna i browsern. /guider/kebnekaise finns inte som fil –
   # hittas ingen fil skickas index.html, och routern tar det därifrån.
