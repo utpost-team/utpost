@@ -21,7 +21,7 @@
 | # | Vad vi ändrade | Siffran vi ville flytta | Före | Efter | PR |
 |---|---|---|---|---|---|
 | 1 | `gzip` i nginx för js, css, json och svg (`client/nginx.conf.template`). JS-bundlen gick tidigare okomprimerad över nätet. | JavaScript kB (överfört), alla tre sidor | 147 kB | 60 kB (−59 %) | [#100](https://github.com/utpost-team/utpost/pull/100) |
-| 2 | | | | | |
+| 2 | Lata routes: `() => import(...)` för alla vyer utom startsidan (`client/src/router/index.js`). Vite bygger en chunk per vy, så startsidan laddar inte längre guide-, tur-, profil- och inloggningsvyerna. | JavaScript kB på startsidan | 60 kB (61 349 byte) | 58 kB (58 947 byte, −4 %) | PR_LAZY |
 | 3 | | | | | |
 
 ## Efter
