@@ -30,14 +30,24 @@
 
 *Tabellen från den sista `npm run perf`, med procenten mot före-värdet.*
 
+Mätt 2026-12-02 på `main` efter #104, `npm run perf -- --runs 3` (medianen). Pipelinens Prestanda-jobb på samma commit gav samma vikter.
+
+| Sida | LCP | CLS | JavaScript | Bilder | Totalt |
+|---|---|---|---|---|---|
+| Startsidan | 1,6 s (−20 %) | 0,01 | 58 kB (−61 %) | 0 kB | 67 kB (−59 %) |
+| En guide | 1,8 s (−5 %) | 0 | 61 kB (−59 %) | 5 kB | 75 kB (−53 %) |
+| En tur | 1,8 s (−5 %) | 0,01 | 60 kB (−59 %) | 0 kB | 70 kB (−56 %) |
+
+Vikterna var exakt desamma i alla tre körningarna. LCP varierade mellan 1,5 och 1,9 s och ska läsas som en storleksordning. Guidesidan har nu en bild (före: 0 kB, efter #104: 5 kB) och väger ändå 53 % mindre än före. Den största enskilda vinsten var gzip (#100 och #102). Lata routes (#101) och startsidans fråga (#103) flyttade sina siffror, men lite i totalen.
+
 ## Budgeten
 
-Gränserna i `lighthouserc.json` under `assert`:
+Gränserna i `lighthouserc.json` under `assert`, satta strax över efter-värdena. Det tyngsta av de tre sidorna avgör, eftersom samma gräns gäller alla tre:
 
-- **`total-byte-weight <= 200000` (`error`):** Total överförd datamängd över nätet (ca 200 kB), satt strax över vårt före-värde på 165 kB (Startsidan). Stoppar en merge om nya tunga resurser eller ooptimerade bilder läggs till.
-- **`resource-summary:script:size <= 165000` (`error`):** Total JavaScript-storlek (ca 165 kB), satt strax över vårt före-värde på ~150 kB (150 103 byte). Stoppar en merge om ny JS-vikt smyger in i bundlen.
-- **`cumulative-layout-shift <= 0.1` (`error`):** Googles gräns för bra visuell stabilitet (vårt före-värde ligger på 0,01). Stoppar en merge om sidan börjar hoppa vid laddning.
-- **`largest-contentful-paint <= 2500` (`warn`):** 2,5 s (Googles gräns för bra LCP, vårt före-värde är 1,9–2,0 s). Satt som `warn` i stället för `error` eftersom laddningstiden varierar beroende på vilken GitHub Actions-runner jobbet råkar få, till skillnad från byte-storlekarna som är deterministiska.
+- **`total-byte-weight <= 85000` (`error`):** ~85 kB. Den tyngsta sidan, en guide, väger 77 074 byte, så marginalen är ~10 %. Det räcker för en ny vy eller lite mer text, men inte för en okomprimerad bild eller ett nytt tungt bibliotek: en enda original-JPEG (~1 MB) eller att gzip försvinner (JS 62 → 150 kB) slår i taket direkt. Före optimeringarna var gränsen 200 kB.
+- **`resource-summary:script:size <= 66000` (`error`):** ~66 kB överförd JavaScript. Den tyngsta sidan har 62 350 byte (huvudbundlen plus vyns chunk), så marginalen är ~6 %. Mindre marginal än totalen, eftersom det är JS vi vill hålla emot: ett bibliotek på några kB gzippat går igenom, ett på 10 kB gör det inte. Före optimeringarna var gränsen 165 kB.
+- **`cumulative-layout-shift <= 0.1` (`error`):** Googles gräns för bra visuell stabilitet. Vi har 0 till 0,008 i alla nio körningarna (tre sidor, tre gånger), så den håller som `error`. Den fångar till exempel en bild utan `width`/`height`: den naiva versionen av guidebilderna gav 0,23.
+- **`largest-contentful-paint <= 2500` (`warn`):** Googles gräns för bra LCP. Vi ligger på 1,5–1,9 s. Den är `warn`, inte `error`, eftersom tiden varierar med vilken runner jobbet får, medan vikterna är exakt desamma varje gång.
 
 **Röd pipelinekörning där budgeten sa nej (med labbets ursprungliga gräns på `150000` byte för `resource-summary:script:size`, mot faktiska `150103` byte):**
 https://github.com/utpost-team/utpost/actions/runs/46844636759/job/143333671506
@@ -45,3 +55,6 @@ https://github.com/utpost-team/utpost/actions/runs/46844636759/job/143333671506
 ## Det vi lät vara
 
 *En eller två saker ni såg men inte lagade, och varför. En flaskhals man känner till och har valt att leva med är också ett beslut.*
+
+- **LCP väntar på JavaScript och sedan på GraphQL.** Appen ritas i browsern (CSR): HTML:en är en tom `<div id="app">`, så inget av sidans innehåll syns förrän bundlen (~60 kB) är hämtad och körd och GraphQL-svaret har kommit. På startsidan är LCP-elementet notistexten, och den kan inte ritas tidigare än så utan att vi ritar på servern. Vi lever med det: LCP ligger på 1,5–1,9 s i Lighthouses mobilmodell, under 2,5 s. Valet är motiverat i `docs/decisions/rendering.md`.
+- **GraphQL-svaren cachas inte.** `/graphql` har `Cache-Control: no-store` (M8: svar med token eller personuppgifter ska aldrig cachas), och frågorna går som POST. Även guidelistan, som är likadan för alla, hämtas därför om vid varje besök. Att cacha de publika frågorna skulle kräva GET-frågor och olika cacheregler per fråga, alltså en ändring i säkerhetsmodellen från M8, för svar som efter gzip är 1–2 kB. Det lönar sig inte i dag.

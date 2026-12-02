@@ -1,28 +1,35 @@
 # Beslutsdokument: rendering
 
-*Ett av teamets beslutsdokument. Skrivs i M10. Högst en sida. Frågan är var guidesidorna ska ritas: i browsern som i dag (CSR), på servern för varje besök (SSR) eller en gång vid bygget (SSG). Ni ska inte bygga om Utpost i Nuxt – ni ska kunna försvara valet.*
-
-**Datum:**
-**Beslut:** *(en eller två meningar: hur ritas guidesidorna, och hur ritas resten av appen?)*
+**Datum:** 2026-12-02
+**Beslut:** Guidesidorna ritas i browsern (CSR), som resten av appen. Vi inför inte SSR i dag. I stället har vi gjort CSR-sidorna lätta (`docs/performance.md`), och vi byter när sökmotorerna eller LCP kräver det, se nedan.
 
 ## Bakgrund
-*Skuld 11: ingen SSR, långsam LCP på mobil. Vad får en besökare – och en sökmotor – tillbaka när de frågar efter en guide i dag? Två meningar, med det ni såg med `curl` mot er egen staging.*
+
+`curl` mot staging, 2026-12-02: `/guider/sodra-hallstigen-40` svarar `200` med 428 byte HTML, där titeln är `Vite App` och kroppen en tom `<div id="app"></div>`. Inget om guiden finns i svaret förrän JavaScriptet har körts och frågat GraphQL. `/guider/finns-inte` ger samma 428 byte och också `200`, så en sökmotor eller en delad länk ser varken titel, text eller att sidan saknas.
 
 ## Alternativ
-*Det ni valde och ett alternativ ni valde bort. Spiken i `spike/nuxt-guider/` visar SSR och SSG mot samma API.*
 
-| | Det vi valde | Det vi valde bort |
+| | Det vi valde: CSR | Det vi valde bort: SSR för guiderna (Nuxt, `swr: 60`) |
 |---|---|---|
-| Var sidan ritas, och när | | |
-| Vad som står i HTML:en från servern | | |
-| När syns en ändring redaktören publicerat | | |
-| Vad det kostar oss (en server till, byggtid, två kodbaser) | | |
+| Var sidan ritas, och när | I browsern, efter att bundlen (~60 kB) och GraphQL-svaret har kommit | På en Node-server vid besöket. Svaret återanvänds i 60 s (spikens `routeRules`) |
+| Vad som står i HTML:en från servern | Tom `<div id="app">`, titeln `Vite App`. Saknad guide ger `200` | Titel (`<guide> – Utpost`), `<h1>`, text och bild. Saknad guide ger en riktig `404` (`createError` i spiken) |
+| När syns en ändring redaktören publicerat | Direkt vid nästa besök. API:ets CMS-cache töms av webhooken (M9) | Efter högst 60 s, eller direkt om webhooken också tömmer Nuxt-cachen |
+| Vad det kostar oss | Inget nytt: nginx med statiska filer, som i dag | En Node-server till i Azure, och en andra kodbas för guidesidorna. Spiken frågar redan efter `bodyHtml`, som vårt API inte har haft sedan M9, så de två hade glidit isär direkt |
+
+SSG valde vi också bort: 40 guider går snabbt att bygga, men varje publicering i CMS:et skulle kräva ett nytt bygge och en deploy, och sidorna kan inte bygga utan ett körande API.
 
 ## Motivering
-*Varför räcker valet för Utpost just nu? Knyt till vilka sidor det gäller: guiderna är redaktionellt innehåll som alla ser likadant, turerna och uppladdningen är inloggat.*
+
+Guiderna är redaktionellt innehåll som alla ser likadant, och det är där SSR skulle göra nytta. Men de problem SSR löser är inte våra största i dag. LCP är 1,6–1,8 s på alla tre mätta sidorna i Lighthouses mobilmodell (`docs/performance.md`, *Efter*), under Googles gräns på 2,5 s, efter att vi har gjort bundlen och svaren små. Vi har ingen trafik från sökmotorer att förlora än. Turerna, profilen och uppladdningen är inloggade och personliga, och där ger SSR ingenting. En andra app och en server till för 40 sidor är mer att drifta än vad det ger.
 
 ## Vad som hade fått oss att byta
-*En eller två konkreta saker: lanseringen i Norge och sökmotorerna, en siffra i `docs/performance.md`, antalet guider.*
+
+- **Lanseringen i Norge och sökmotorerna.** När guiderna ska hittas via Google, eller delas med förhandsvisning i sociala medier, behövs titel och text i HTML:en, och en riktig `404`. Då flyttar vi guidesidorna (`/guider/**`) till SSR med cache och behåller CSR för resten.
+- **En siffra i `docs/performance.md`:** om LCP på en guide går över 2,5 s (gränsen som `warn` i `lighthouserc.json`) och det inte går att lösa med vikten.
 
 ## Konsekvenser
-*Vad betyder valet för staging i Azure (en container till, eller statiska filer)? För webhooken från CMS:et (M9)? För inloggningen?*
+
+- **Staging i Azure:** oförändrat. Client-imagen är nginx med statiska filer, med API:et som sidecar i samma containerapp. Ingen Node-server för rendering.
+- **Webhooken från CMS:et (M9):** tömmer API:ets cache, och det räcker, eftersom browsern alltid frågar API:et. Med SSR hade den också behövt tömma renderingscachen.
+- **Inloggningen:** oförändrad. Token ligger i browsern och skickas med varje GraphQL-anrop. Med SSR hade servern behövt veta vem som är inloggad, till exempel genom en cookie, för allt utanför de publika guiderna.
+- **Det vi lever med:** tom HTML för sökmotorer, `Vite App` som titel och `200` för saknade guider. Det står också under *Det vi lät vara* i `docs/performance.md`.
