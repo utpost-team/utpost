@@ -14,6 +14,7 @@
     "dev:api": "npm run dev --workspace=api",
     "dev:client": "npm run dev --workspace=client",
     "seed": "npm run seed --workspace=api",
+    "perf": "node scripts/perf.mjs",
     "cms:setup": "node --env-file-if-exists=.env scripts/cms-setup.mjs",
     "cms:migrate-guides": "node --env-file-if-exists=.env scripts/cms-migrate-guides.mjs",
     "lint": "npm run lint --workspace=client",
