@@ -21,6 +21,7 @@ const guideData = (overrides: Partial<NonNullable<GuideQuery['guide']>> = {}): G
     region: 'Lappland',
     difficulty: 'medel',
     lengthKm: 10.7,
+    heroImage: null,
     body: [
       {
         kind: 'paragraph',
@@ -113,4 +114,27 @@ it('says so when the guide text could not be fetched', async () => {
 
   expect(await screen.findByText('Guidens text kunde inte hämtas just nu.')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Kebnekaise' })).toBeInTheDocument()
+})
+
+// M10 – fångar att LCP-bilden blir lat, tappar sina mått (CLS) eller hämtas i full storlek.
+it('shows the hero image eagerly, with dimensions and a srcset', async () => {
+  mockedUseQuery.mockReturnValue(svar(guideData({ heroImage: 'hero-1.jpg' })))
+  const { container } = await renderWithRouter(GuideDetailView, '/guider/kebnekaise')
+  await screen.findByRole('heading', { name: 'Kebnekaise' })
+
+  const img = container.querySelector('img.hero-img')!
+  expect(img).not.toBeNull()
+  expect(img.getAttribute('width')).toBe('1200')
+  expect(img.getAttribute('height')).toBe('800')
+  expect(img.getAttribute('fetchpriority')).toBe('high')
+  expect(img.getAttribute('loading')).toBeNull()
+  expect(img.getAttribute('srcset')).toMatch(/480w, .+ 800w, .+ 1200w$/)
+})
+
+it('shows no image when the guide has none', async () => {
+  mockedUseQuery.mockReturnValue(svar(guideData({ heroImage: null })))
+  const { container } = await renderWithRouter(GuideDetailView, '/guider/kebnekaise')
+  await screen.findByRole('heading', { name: 'Kebnekaise' })
+
+  expect(container.querySelector('img')).toBeNull()
 })

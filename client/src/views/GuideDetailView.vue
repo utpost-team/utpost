@@ -5,6 +5,7 @@ import { useQuery } from '@urql/vue'
 import { graphql } from '../gql'
 import NoticeList from '../components/NoticeList.vue'
 import RichBlocks from '../components/RichBlocks.vue'
+import { heroImage, HERO_WIDTH, HERO_HEIGHT } from '../lib/heroImage'
 
 // Detaljvyn: frågan tar en variabel ($slug) och hämtar guiden samt dess notiser ur GraphQL-API:et.
 // Codegen genererar typen för variablerna och svaret ur schemat.
@@ -17,6 +18,7 @@ const GuideDocument = graphql(/* GraphQL */ `
       region
       difficulty
       lengthKm
+      heroImage
       body {
         kind
         level
@@ -57,6 +59,7 @@ const route = useRoute()
 // Variablerna är reaktiva: byter adressen slug kör urql frågan igen (eller svarar ur cachen).
 const variables = computed(() => ({ slug: route.params.slug as string }))
 const { data, fetching, error } = useQuery({ query: GuideDocument, variables })
+const hero = computed(() => heroImage(data.value?.guide?.heroImage))
 </script>
 
 <template>
@@ -64,6 +67,21 @@ const { data, fetching, error } = useQuery({ query: GuideDocument, variables })
   <p v-else-if="fetching || !data">Laddar…</p>
   <p v-else-if="!data.guide" role="alert">Det finns ingen guide som heter så.</p>
   <article v-else>
+    <!-- M10: bilden är sidans största element (LCP).
+         srcset + sizes: browsern väljer den minsta bredden som räcker för skärmen – en mobil tar
+         800 px, inte 1200. width/height reserverar platsen (3:2) så att texten inte hoppar (CLS).
+         fetchpriority="high": hämtas före annat. Aldrig loading="lazy" på LCP-bilden. -->
+    <img
+      v-if="hero"
+      class="hero-img"
+      :src="hero.src"
+      :srcset="hero.srcset"
+      sizes="(max-width: 992px) calc(100vw - 32px), 960px"
+      :width="HERO_WIDTH"
+      :height="HERO_HEIGHT"
+      fetchpriority="high"
+      alt=""
+    />
     <h1>{{ data.guide.title }}</h1>
     <p class="muted">
       {{ data.guide.region }} · {{ data.guide.difficulty }} · {{ data.guide.lengthKm }} km

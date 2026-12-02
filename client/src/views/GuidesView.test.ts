@@ -25,6 +25,7 @@ const makeGuide = (overrides: Partial<ListGuide> = {}): ListGuide => ({
   region: 'Lappland',
   difficulty: 'medel',
   lengthKm: 10.7,
+  heroImage: null,
   ingress: null,
   ...overrides,
 })
@@ -96,4 +97,16 @@ it('shows the ingress as text, and nothing when there is none', async () => {
   ).toBeInTheDocument()
   expect(container.querySelector('img')).toBeNull()
   expect(container.querySelectorAll('.excerpt')).toHaveLength(1)
+})
+
+// M10 – fångar att 40 kortbilder hämtas direkt i stället för när de närmar sig skärmen.
+it('lazy-loads the card images', async () => {
+  mockedUseQuery.mockReturnValue(svar({ guides: [makeGuide({ heroImage: 'hero-2.jpg' })] }))
+  const { container } = await renderWithRouter(GuidesView)
+  await screen.findByRole('link', { name: 'Kebnekaise' })
+
+  const img = container.querySelector('img.card-img')!
+  expect(img.getAttribute('loading')).toBe('lazy')
+  expect(img.getAttribute('width')).toBe('1200')
+  expect(img.getAttribute('height')).toBe('800')
 })
