@@ -88,6 +88,13 @@ describe("GraphQL-API:et mot riktig databas", () => {
     expect(data.guide).toBeNull();
   });
 
+  it("guideCount räknar guiderna i databasen", async () => {
+    const { data, errors } = await graphql("{ guideCount guides { slug } }");
+    expect(errors).toBeUndefined();
+    expect(data.guideCount).toBeGreaterThan(0);
+    expect(data.guideCount).toBe(data.guides.length);
+  });
+
   it("ett fält som inte finns ger errors – med statuskod 200", async () => {
     const { status, data, errors } = await graphql("{ guides { titel } }");
     expect(status).toBe(200);

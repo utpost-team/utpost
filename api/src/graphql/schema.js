@@ -89,6 +89,8 @@ export const typeDefs = /* GraphQL */ `
   type Query {
     "Alla guider, senast uppdaterad först"
     guides: [Guide!]!
+    "Antal guider – för startsidan, som bara visar siffran (M10)"
+    guideCount: Int!
     "Publicerade guider, nyast först – det startsidan kallar populärast"
     popularGuides(limit: Int = 6): [Guide!]!
     guide(slug: String!): Guide

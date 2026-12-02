@@ -9,6 +9,8 @@ import { formatKm } from '../lib/format'
 // Startsidan i React-klienten (web/, borttagen i M6) gjorde fem REST-anrop och använde
 // en bråkdel av svaren – skuld 6. Här är samma sida med EN fråga som ber om exakt de fält
 // som mallen nedan visar.
+// M10: frågan hämtade tidigare alla guider (fem fält var) för att räkna dem och lista dem längst
+// ner. Nu frågar den bara efter antalet – hela listan, med filter, finns på /guider.
 // M5: frågan står i graphql(`…`) så att codegen ser den, och typen på svaret genereras ur
 // schemat. Ta bort ett fält ur frågan som mallen använder, och npm run typecheck blir rött.
 const HomeDocument = graphql(/* GraphQL */ `
@@ -28,13 +30,7 @@ const HomeDocument = graphql(/* GraphQL */ `
         }
       }
     }
-    guides {
-      slug
-      title
-      region
-      difficulty
-      lengthKm
-    }
+    guideCount
     popularGuides(limit: 6) {
       slug
       title
@@ -70,7 +66,7 @@ const { data, fetching, error } = useQuery({ query: HomeDocument, variables, req
   <div v-else>
     <section>
       <h1>Hitta din nästa tur</h1>
-      <p>{{ data.guides.length }} guider i {{ data.regions.length }} landskap.</p>
+      <p>{{ data.guideCount }} guider i {{ data.regions.length }} landskap.</p>
     </section>
 
     <label v-if="isEditor" class="muted">
@@ -94,12 +90,8 @@ const { data, fetching, error } = useQuery({ query: HomeDocument, variables, req
       </li>
     </ul>
 
-    <h2>Alla guider</h2>
-    <ul class="list">
-      <li v-for="g in data.guides" :key="g.slug">
-        <RouterLink :to="`/guider/${g.slug}`">{{ g.title }}</RouterLink>
-        <span class="muted"> {{ g.region }} · {{ g.difficulty }} · {{ g.lengthKm }} km</span>
-      </li>
-    </ul>
+    <p>
+      <RouterLink to="/guider">Se alla {{ data.guideCount }} guider</RouterLink>
+    </p>
   </div>
 </template>
