@@ -26,9 +26,13 @@
     "db:down": "bash scripts/compose.sh down",
     "typecheck": "npm run codegen --workspace=client && npm run typecheck --workspace=client && npm run typecheck --workspace=api",
     "mongo:smoke": "npm run mongo:smoke --workspace=api",
-    "migrate:logs": "npm run migrate:logs --workspace=api"
+    "migrate:logs": "npm run migrate:logs --workspace=api",
+    "ai:review": "node scripts/ai-review.mjs",
+    "ai:test": "node scripts/ai-test.mjs",
+    "ai:fel": "node scripts/ai-explain.mjs"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.12.0",
     "concurrently": "^9.1.2"
   }
 }
