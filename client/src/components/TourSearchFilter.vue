@@ -2,7 +2,7 @@
   <section class="tour-search-filter" aria-label="Sök och filtrera turer">
     <form class="filter-panel" @submit.prevent>
       <div class="filter-header">
-        <h2 class="filter-title">Hitta turer i Utpost</h2>
+        <h2 class="filter-title">Filtrera turer</h2>
         <button
           v-if="hasActiveFilters"
           type="button"
@@ -20,7 +20,7 @@
             id="tour-search-input"
             v-model.trim="searchQuery"
             type="search"
-            placeholder="T.ex. Kungsleden eller Anna..."
+            placeholder="T.ex. Fjällvandring eller Anna"
             autocomplete="off"
           />
         </div>
@@ -39,11 +39,7 @@
 
         <div class="field field-checkbox">
           <label class="checkbox-label" for="tour-only-images">
-            <input
-              id="tour-only-images"
-              v-model="onlyWithImages"
-              type="checkbox"
-            />
+            <input id="tour-only-images" v-model="onlyWithImages" type="checkbox" />
             <span>Endast turer med bilder</span>
           </label>
         </div>
@@ -58,53 +54,28 @@
       </p>
 
       <ul v-if="filteredTours.length > 0" class="tour-list">
-        <li
-          v-for="tour in filteredTours"
-          :key="tour.id ?? getTourName(tour)"
-          class="tour-card"
-        >
-          <button
-            type="button"
-            class="tour-card-button"
-            @click="emit('select', tour)"
-          >
-            <div class="tour-media">
-              <img
-                v-if="getPrimaryImage(tour)"
-                :src="getPrimaryImage(tour)"
-                :alt="`Bild från turen ${getTourName(tour)}`"
-                class="tour-image"
-                loading="lazy"
-              />
-              <div v-else class="tour-image-placeholder" aria-hidden="true">
-                Ingen bild
-              </div>
+        <li v-for="tour in filteredTours" :key="tour.id" class="tour-card">
+          <div class="tour-content">
+            <div class="tour-top-row">
+              <h3 class="tour-name">
+                <RouterLink :to="`/turer/${tour.id}`">{{ tour.title }}</RouterLink>
+              </h3>
+              <span class="tour-distance">
+                {{ formatKm(tour.distanceM) }}
+              </span>
             </div>
 
-            <div class="tour-content">
-              <div class="tour-top-row">
-                <h3 class="tour-name">{{ getTourName(tour) }}</h3>
-                <span class="tour-distance">
-                  {{ formatDistance(getTourDistance(tour)) }} km
-                </span>
-              </div>
+            <p class="tour-author">
+              Av {{ tour.user.displayName }} · Guide: {{ tour.guide ? tour.guide.title : '-' }}
+            </p>
 
-              <p class="tour-author">
-                Av {{ getAuthorName(tour) }}
-              </p>
-
-              <p v-if="tour.description" class="tour-description">
-                {{ tour.description }}
-              </p>
-
-              <div class="tour-meta">
-                <span v-if="getImageCount(tour) > 0" class="badge badge-images">
-                  {{ getImageCount(tour) }}
-                  {{ getImageCount(tour) === 1 ? 'bild' : 'bilder' }}
-                </span>
-              </div>
+            <div class="tour-meta">
+              <span v-if="tour.photos.length > 0" class="badge badge-images">
+                {{ tour.photos.length }}
+                {{ tour.photos.length === 1 ? 'bild' : 'bilder' }}
+              </span>
             </div>
-          </button>
+          </div>
         </li>
       </ul>
 
@@ -118,100 +89,50 @@
   </section>
 </template>
 
-<script setup>
-import { computed, ref, watch } from 'vue'
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import type { TurerQuery } from '@/gql/graphql'
+import { formatKm } from '../lib/format'
 
-const props = defineProps({
-  tours: {
-    type: Array,
-    default: () => [],
-  },
-})
+type TourItem = TurerQuery['tours'][number]
 
-const emit = defineEmits(['select', 'filter-change'])
+const props = defineProps<{
+  tours: TourItem[]
+}>()
 
 const searchQuery = ref('')
-const minLengthKm = ref(null)
+const minLengthKm = ref<number | string>('')
 const onlyWithImages = ref(false)
 
-function getTourName(tour) {
-  return tour.name || tour.title || 'Namnlös tur'
-}
-
-function getAuthorName(tour) {
-  if (typeof tour.user === 'string' && tour.user.trim()) {
-    return tour.user
-  }
-  return (
-    tour.user?.name ||
-    tour.user?.username ||
-    tour.username ||
-    tour.author ||
-    'Okänd användare'
-  )
-}
-
-function getTourDistance(tour) {
-  const raw = tour.distanceKm ?? tour.lengthKm ?? tour.distance ?? 0
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
-}
-
-function getImageCount(tour) {
-  if (Array.isArray(tour.images)) {
-    return tour.images.filter(Boolean).length
-  }
-  if (tour.imageUrl || tour.image) {
-    return 1
-  }
-  return tour.hasImages ? 1 : 0
-}
-
-function getPrimaryImage(tour) {
-  if (Array.isArray(tour.images) && tour.images.length > 0) {
-    const first = tour.images.find(Boolean)
-    return typeof first === 'string' ? first : first?.url || ''
-  }
-  return tour.imageUrl || tour.image || ''
-}
-
-function formatDistance(distance) {
-  return Number.isInteger(distance)
-    ? String(distance)
-    : distance.toFixed(1).replace('.', ',')
-}
-
 const normalizedMinLength = computed(() => {
-  const value = Number(minLengthKm.value)
+  if (minLengthKm.value === '') return 0
+  const value = typeof minLengthKm.value === 'number' ? minLengthKm.value : Number(minLengthKm.value)
   return Number.isFinite(value) && value > 0 ? value : 0
 })
 
-const hasActiveFilters = computed(() => {
-  return (
-    searchQuery.value.length > 0 ||
-    normalizedMinLength.value > 0 ||
-    onlyWithImages.value
-  )
-})
+const hasActiveFilters = computed(
+  () => searchQuery.value.length > 0 || normalizedMinLength.value > 0 || onlyWithImages.value,
+)
 
 const filteredTours = computed(() => {
   const query = searchQuery.value.toLowerCase()
-  const minDistance = normalizedMinLength.value
+  const minDistanceKm = normalizedMinLength.value
 
   return props.tours.filter((tour) => {
     if (query) {
-      const nameMatch = getTourName(tour).toLowerCase().includes(query)
-      const authorMatch = getAuthorName(tour).toLowerCase().includes(query)
+      const nameMatch = tour.title.toLowerCase().includes(query)
+      const authorMatch = tour.user.displayName.toLowerCase().includes(query)
       if (!nameMatch && !authorMatch) {
         return false
       }
     }
 
-    if (minDistance > 0 && getTourDistance(tour) < minDistance) {
+    if (minDistanceKm > 0 && tour.distanceM / 1000 < minDistanceKm) {
       return false
     }
 
-    if (onlyWithImages.value && getImageCount(tour) === 0) {
+    if (onlyWithImages.value && tour.photos.length === 0) {
       return false
     }
 
@@ -221,21 +142,9 @@ const filteredTours = computed(() => {
 
 function resetFilters() {
   searchQuery.value = ''
-  minLengthKm.value = null
+  minLengthKm.value = ''
   onlyWithImages.value = false
 }
-
-watch(
-  [searchQuery, normalizedMinLength, onlyWithImages, filteredTours],
-  () => {
-    emit('filter-change', {
-      searchQuery: searchQuery.value,
-      minLengthKm: normalizedMinLength.value,
-      onlyWithImages: onlyWithImages.value,
-      results: filteredTours.value,
-    })
-  }
-)
 </script>
 
 <style scoped>
@@ -378,41 +287,6 @@ watch(
   box-shadow: 0 4px 14px rgba(22, 56, 42, 0.08);
 }
 
-.tour-card-button {
-  display: grid;
-  grid-template-columns: 140px 1fr;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  color: inherit;
-}
-
-.tour-media {
-  background: var(--utpost-moss);
-  min-height: 112px;
-}
-
-.tour-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.tour-image-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0.75rem;
-  font-size: 0.8rem;
-  color: var(--utpost-muted);
-  text-align: center;
-}
-
 .tour-content {
   padding: 0.9rem 1.1rem;
   display: flex;
@@ -445,17 +319,6 @@ watch(
   margin: 0;
   font-size: 0.875rem;
   color: var(--utpost-muted);
-}
-
-.tour-description {
-  margin: 0.2rem 0 0;
-  font-size: 0.9rem;
-  line-height: 1.4;
-  color: var(--utpost-text);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .tour-meta {
@@ -500,14 +363,6 @@ watch(
 
   .field-checkbox {
     padding-bottom: 0;
-  }
-
-  .tour-card-button {
-    grid-template-columns: 1fr;
-  }
-
-  .tour-media {
-    height: 160px;
   }
 }
 </style>

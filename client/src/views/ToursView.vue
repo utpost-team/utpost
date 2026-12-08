@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { useQuery } from '@urql/vue'
-import { RouterLink } from 'vue-router'
 import { graphql } from '../gql'
-import { formatKm } from '../lib/format'
+import TourSearchFilter from '../components/TourSearchFilter.vue'
 
 // Turlistan via GraphQL (M5). Via REST hämtade /api/tours alla mätpunkter för en tabell med
 // fem kolumner; nu ber frågan om det tabellen behöver. Det här är samma fråga som mäts i README
@@ -37,29 +36,6 @@ const { data, fetching, error } = useQuery({ query: TurerDocument })
   <p v-else-if="data.tours.length === 0">Inga turer än</p>
   <div v-else>
     <h1>Turer</h1>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Tur</th>
-            <th>Av</th>
-            <th>Guide</th>
-            <th>Längd</th>
-            <th>Bilder</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="tour in data.tours" :key="tour.id">
-            <td>
-              <RouterLink :to="`/turer/${tour.id}`">{{ tour.title }}</RouterLink>
-            </td>
-            <td>{{ tour.user.displayName }}</td>
-            <td>{{ tour.guide ? tour.guide.title : '-' }}</td>
-            <td>{{ formatKm(tour.distanceM) }}</td>
-            <td>{{ tour.photos.length }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <TourSearchFilter :tours="data.tours" />
   </div>
 </template>
