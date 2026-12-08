@@ -99,6 +99,8 @@ export const typeDefs = /* GraphQL */ `
     notices(preview: Boolean = false): [Notice!]!
     "Senaste turerna"
     tours(limit: Int = 50): [Tour!]!
+    "Den inloggade användarens egna turer, senast först – kräver inloggning"
+    myTours(limit: Int = 50): [Tour!]!
     tour(id: ID!): Tour
   }
 
