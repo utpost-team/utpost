@@ -204,4 +204,32 @@ describe("GraphQL-API:et mot riktig databas", () => {
     expect(data.guides[0].body).toEqual([]);
     expect(data.guides[0].ingress).toBeNull();
   });
+
+  it("myTours kräver inloggning och returnerar bara den inloggades egna turer", async () => {
+    const utan = await graphql("{ myTours { id title } }");
+    expect(utan.data).toBeNull();
+    expect(utan.errors[0].extensions.code).toBe("UNAUTHENTICATED");
+
+    const user = (
+      await pool.query(
+        "select id, email, role, display_name from users where id = 1",
+      )
+    ).rows[0];
+    const expected = (
+      await pool.query(
+        "select count(*)::int as n from tours where user_id = $1",
+        [user.id],
+      )
+    ).rows[0].n;
+
+    const { data, errors } = await graphql(
+      "{ myTours { id title distanceM user { id } } }",
+      { token: sign(user) },
+    );
+    expect(errors).toBeUndefined();
+    expect(data.myTours).toHaveLength(Math.min(expected, 50));
+    for (const tour of data.myTours) {
+      expect(tour.user.id).toBe(String(user.id));
+    }
+  });
 });

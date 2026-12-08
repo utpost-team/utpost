@@ -17,7 +17,7 @@ type Documents = {
     "\n  query Guide($slug: String!) {\n    guide(slug: $slug) {\n      slug\n      title\n      region\n      difficulty\n      lengthKm\n      heroImage\n      body {\n        kind\n        level\n        runs {\n          text\n          bold\n          italic\n          href\n        }\n        items {\n          runs {\n            text\n            bold\n            italic\n            href\n          }\n        }\n      }\n      notices {\n        id\n        title\n        level\n        status\n        body {\n          runs {\n            text\n            bold\n            italic\n            href\n          }\n        }\n      }\n    }\n  }\n": typeof types.GuideDocument,
     "\n  query Guides {\n    guides {\n      id\n      slug\n      title\n      region\n      difficulty\n      lengthKm\n      heroImage\n      ingress\n    }\n  }\n": typeof types.GuidesDocument,
     "\n  query Home($preview: Boolean) {\n    notices(preview: $preview) {\n      id\n      title\n      level\n      status\n      guideSlug\n      body {\n        runs {\n          text\n          bold\n          italic\n          href\n        }\n      }\n    }\n    guideCount\n    popularGuides(limit: 6) {\n      slug\n      title\n      region\n    }\n    regions\n    tours(limit: 5) {\n      id\n      title\n      distanceM\n    }\n  }\n": typeof types.HomeDocument,
-    "\n  query ProfilTurer {\n    tours {\n      id\n      title\n      distanceM\n      user {\n        id\n      }\n    }\n  }\n": typeof types.ProfilTurerDocument,
+    "\n  query ProfilTurer {\n    myTours {\n      id\n      title\n      distanceM\n    }\n  }\n": typeof types.ProfilTurerDocument,
     "\n  query Tur($id: ID!) {\n    tour(id: $id) {\n      id\n      title\n      distanceM\n      notes\n      logs {\n        recordedAt\n        elevationM\n        heartRate\n      }\n    }\n  }\n": typeof types.TurDocument,
     "\n  query Turer {\n    tours {\n      id\n      title\n      distanceM\n      startedAt\n      user {\n        displayName\n      }\n      guide {\n        title\n        slug\n      }\n      photos {\n        id\n      }\n    }\n  }\n": typeof types.TurerDocument,
 };
@@ -25,7 +25,7 @@ const documents: Documents = {
     "\n  query Guide($slug: String!) {\n    guide(slug: $slug) {\n      slug\n      title\n      region\n      difficulty\n      lengthKm\n      heroImage\n      body {\n        kind\n        level\n        runs {\n          text\n          bold\n          italic\n          href\n        }\n        items {\n          runs {\n            text\n            bold\n            italic\n            href\n          }\n        }\n      }\n      notices {\n        id\n        title\n        level\n        status\n        body {\n          runs {\n            text\n            bold\n            italic\n            href\n          }\n        }\n      }\n    }\n  }\n": types.GuideDocument,
     "\n  query Guides {\n    guides {\n      id\n      slug\n      title\n      region\n      difficulty\n      lengthKm\n      heroImage\n      ingress\n    }\n  }\n": types.GuidesDocument,
     "\n  query Home($preview: Boolean) {\n    notices(preview: $preview) {\n      id\n      title\n      level\n      status\n      guideSlug\n      body {\n        runs {\n          text\n          bold\n          italic\n          href\n        }\n      }\n    }\n    guideCount\n    popularGuides(limit: 6) {\n      slug\n      title\n      region\n    }\n    regions\n    tours(limit: 5) {\n      id\n      title\n      distanceM\n    }\n  }\n": types.HomeDocument,
-    "\n  query ProfilTurer {\n    tours {\n      id\n      title\n      distanceM\n      user {\n        id\n      }\n    }\n  }\n": types.ProfilTurerDocument,
+    "\n  query ProfilTurer {\n    myTours {\n      id\n      title\n      distanceM\n    }\n  }\n": types.ProfilTurerDocument,
     "\n  query Tur($id: ID!) {\n    tour(id: $id) {\n      id\n      title\n      distanceM\n      notes\n      logs {\n        recordedAt\n        elevationM\n        heartRate\n      }\n    }\n  }\n": types.TurDocument,
     "\n  query Turer {\n    tours {\n      id\n      title\n      distanceM\n      startedAt\n      user {\n        displayName\n      }\n      guide {\n        title\n        slug\n      }\n      photos {\n        id\n      }\n    }\n  }\n": types.TurerDocument,
 };
@@ -59,7 +59,7 @@ export function graphql(source: "\n  query Home($preview: Boolean) {\n    notice
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ProfilTurer {\n    tours {\n      id\n      title\n      distanceM\n      user {\n        id\n      }\n    }\n  }\n"): (typeof documents)["\n  query ProfilTurer {\n    tours {\n      id\n      title\n      distanceM\n      user {\n        id\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query ProfilTurer {\n    myTours {\n      id\n      title\n      distanceM\n    }\n  }\n"): (typeof documents)["\n  query ProfilTurer {\n    myTours {\n      id\n      title\n      distanceM\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

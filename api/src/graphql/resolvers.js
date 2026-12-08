@@ -44,6 +44,20 @@ export const resolvers = {
           Math.min(limit, 200),
         ])
       ).rows,
+    myTours: async (_, { limit }, { query, user }) => {
+      if (!user) {
+        throw new GraphQLError("Du måste vara inloggad", {
+          extensions: { code: "UNAUTHENTICATED" },
+        });
+      }
+      const safeLimit = Math.max(1, Math.min(limit ?? 50, 200));
+      return (
+        await query(
+          "select * from tours where user_id = $1 order by started_at desc limit $2",
+          [user.id, safeLimit],
+        )
+      ).rows;
+    },
     tour: async (_, { id }, { query }) =>
       (await query("select * from tours where id = $1", [id])).rows[0] ?? null,
   },

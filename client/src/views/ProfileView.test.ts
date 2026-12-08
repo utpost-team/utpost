@@ -38,15 +38,12 @@ beforeEach(() => {
 
   mockedUseQuery.mockReturnValue(
     svar({
-      tours: [
-        { id: '1', title: 'Annas tur', distanceM: 4200, user: { id: '1' } },
-        { id: '2', title: 'Någon annans tur', distanceM: 9100, user: { id: '2' } },
-      ],
+      myTours: [{ id: '1', title: 'Annas tur', distanceM: 4200 }],
     }),
   )
 })
 
-// C16 – fångar att andras turer visas, eller att number/string-jämförelsen av id missar alla.
+// C16 – visar användaren, antalet egna turer och total sträcka.
 it('shows the user and only their own tours', async () => {
   const pinia = createPinia()
   loggaIn(pinia, anna)
@@ -57,7 +54,6 @@ it('shows the user and only their own tours', async () => {
   expect(screen.getByRole('heading', { name: 'Mina turer (1)' })).toBeInTheDocument()
   expect(screen.getByText('Total sträcka: 4.2 km')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Annas tur' })).toHaveAttribute('href', '/turer/1')
-  expect(screen.queryByText('Någon annans tur')).not.toBeInTheDocument()
 })
 
 // C17 – utloggad: inget namn, ingen lista.
@@ -80,26 +76,41 @@ it('logs out and leaves the page', async () => {
   expect(useAuthStore(pinia).isLoggedIn).toBe(false)
 })
 
-it('shows an error alert when loading tours fails', async () => {
+it('shows an error alert without a misleading zero count when loading tours fails', async () => {
   const pinia = createPinia()
   loggaIn(pinia, anna)
   mockedUseQuery.mockReturnValue(svar(undefined, new Error('API-fel')))
   await renderWithRouter(ProfileView, '/profil', pinia)
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Kunde inte hämta dina turer')
+  expect(screen.getByRole('heading', { name: 'Mina turer' })).toBeInTheDocument()
   expect(screen.queryByRole('list')).not.toBeInTheDocument()
+})
+
+it('shows loading without a count when no data exists yet, and keeps existing tours while refetching', async () => {
+  const pinia = createPinia()
+  loggaIn(pinia, anna)
+  mockedUseQuery.mockReturnValue(svar(undefined, undefined, true))
+  await renderWithRouter(ProfileView, '/profil', pinia)
+
+  expect(await screen.findByText('Laddar…')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Mina turer' })).toBeInTheDocument()
+
+  mockedUseQuery.mockReturnValue(
+    svar({ myTours: [{ id: '1', title: 'Annas tur', distanceM: 4200 }] }, undefined, true),
+  )
+  await renderWithRouter(ProfileView, '/profil', pinia)
+
+  expect(await screen.findByRole('link', { name: 'Annas tur' })).toBeInTheDocument()
 })
 
 it('shows an empty message when the user has no tours', async () => {
   const pinia = createPinia()
   loggaIn(pinia, anna)
-  mockedUseQuery.mockReturnValue(
-    svar({
-      tours: [{ id: '2', title: 'Någon annans tur', distanceM: 9100, user: { id: '2' } }],
-    }),
-  )
+  mockedUseQuery.mockReturnValue(svar({ myTours: [] }))
   await renderWithRouter(ProfileView, '/profil', pinia)
 
   expect(await screen.findByText('Du har inga turer än.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Mina turer (0)' })).toBeInTheDocument()
   expect(screen.queryByRole('list')).not.toBeInTheDocument()
 })
