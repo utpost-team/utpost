@@ -111,15 +111,21 @@ describe('TourSearchFilter', () => {
     const user = userEvent.setup()
     await renderFilter(sampleTours)
 
-    await user.type(screen.getByLabelText('Sök på tur eller användare'), 'finns-inte')
+    const searchInput = screen.getByLabelText('Sök på tur eller användare')
+    const resetButton = screen.getByRole('button', { name: 'Rensa filter' })
+    expect(resetButton).toBeDisabled()
+
+    await user.type(searchInput, 'finns-inte')
 
     expect(screen.getByText('Inga turer matchar filtret.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(resetButton).toBeEnabled()
 
-    const resetButtons = screen.getAllByRole('button', { name: 'Rensa filter' })
-    await user.click(resetButtons[resetButtons.length - 1]!)
+    await user.click(resetButton)
 
     expect(screen.getByRole('link', { name: 'Fjällvandring' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Skogsrunda' })).toBeInTheDocument()
+    expect(resetButton).toBeDisabled()
+    expect(searchInput).toHaveFocus()
   })
 })

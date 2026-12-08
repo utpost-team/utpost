@@ -13,6 +13,7 @@ const props = defineProps<{
 const searchQuery = ref('')
 const minLengthKm = ref<number | string>('')
 const onlyWithImages = ref(false)
+const searchInputRef = ref<HTMLInputElement | null>(null)
 
 const normalizedMinLength = computed(() => {
   if (minLengthKm.value === '') return 0
@@ -54,6 +55,7 @@ function resetFilters() {
   searchQuery.value = ''
   minLengthKm.value = ''
   onlyWithImages.value = false
+  searchInputRef.value?.focus()
 }
 </script>
 
@@ -67,6 +69,7 @@ function resetFilters() {
             <label for="tour-search-input">Sök på tur eller användare</label>
             <input
               id="tour-search-input"
+              ref="searchInputRef"
               v-model.trim="searchQuery"
               type="search"
               placeholder="T.ex. Fjällvandring eller Anna"
@@ -92,7 +95,9 @@ function resetFilters() {
             <span>Endast turer med bilder</span>
           </label>
 
-          <button v-if="hasActiveFilters" type="button" @click="resetFilters">Rensa filter</button>
+          <button type="button" :disabled="!hasActiveFilters" @click="resetFilters">
+            Rensa filter
+          </button>
         </div>
       </fieldset>
     </form>
@@ -129,7 +134,6 @@ function resetFilters() {
 
     <div v-else class="card empty-filter">
       <p>Inga turer matchar filtret.</p>
-      <button v-if="hasActiveFilters" type="button" @click="resetFilters">Rensa filter</button>
     </div>
   </section>
 </template>
