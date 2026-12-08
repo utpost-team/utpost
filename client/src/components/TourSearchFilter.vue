@@ -60,40 +60,44 @@ function resetFilters() {
 <template>
   <section class="stack" aria-label="Sök och filtrera turer">
     <form class="card filter-form" @submit.prevent>
-      <div class="row filter-controls">
-        <div class="field">
-          <label for="tour-search-input">Sök på tur eller användare</label>
-          <input
-            id="tour-search-input"
-            v-model.trim="searchQuery"
-            type="search"
-            placeholder="T.ex. Fjällvandring eller Anna"
-            autocomplete="off"
-          />
+      <fieldset class="filter-fieldset">
+        <legend>Filtrera turer</legend>
+        <div class="row filter-controls">
+          <div class="field">
+            <label for="tour-search-input">Sök på tur eller användare</label>
+            <input
+              id="tour-search-input"
+              v-model.trim="searchQuery"
+              type="search"
+              placeholder="T.ex. Fjällvandring eller Anna"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field">
+            <label for="tour-min-distance">Minsta längd (km)</label>
+            <input
+              id="tour-min-distance"
+              v-model.number="minLengthKm"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="0.5"
+              placeholder="0"
+            />
+          </div>
+
+          <label class="checkbox-label" for="tour-only-images">
+            <input id="tour-only-images" v-model="onlyWithImages" type="checkbox" />
+            <span>Endast turer med bilder</span>
+          </label>
+
+          <button v-if="hasActiveFilters" type="button" @click="resetFilters">Rensa filter</button>
         </div>
-
-        <div class="field">
-          <label for="tour-min-distance">Minsta längd (km)</label>
-          <input
-            id="tour-min-distance"
-            v-model.number="minLengthKm"
-            type="number"
-            min="0"
-            step="0.5"
-            placeholder="0"
-          />
-        </div>
-
-        <label class="checkbox-label" for="tour-only-images">
-          <input id="tour-only-images" v-model="onlyWithImages" type="checkbox" />
-          <span>Endast turer med bilder</span>
-        </label>
-
-        <button v-if="hasActiveFilters" type="button" @click="resetFilters">Rensa filter</button>
-      </div>
+      </fieldset>
     </form>
 
-    <p class="muted results-summary" aria-live="polite">
+    <p class="muted results-summary" role="status" aria-live="polite">
       Visar {{ filteredTours.length }} av {{ tours.length }}
       {{ tours.length === 1 ? 'tur' : 'turer' }}
     </p>
@@ -123,8 +127,9 @@ function resetFilters() {
       </table>
     </div>
 
-    <div v-else class="card">
+    <div v-else class="card empty-filter">
       <p>Inga turer matchar filtret.</p>
+      <button v-if="hasActiveFilters" type="button" @click="resetFilters">Rensa filter</button>
     </div>
   </section>
 </template>
@@ -132,6 +137,17 @@ function resetFilters() {
 <style scoped>
 .filter-form {
   background: var(--surface);
+}
+
+.filter-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.filter-fieldset legend {
+  font-weight: 600;
+  margin-bottom: 8px;
 }
 
 .filter-controls {
@@ -160,5 +176,9 @@ function resetFilters() {
 
 .results-summary {
   margin: 0;
+}
+
+.empty-filter p {
+  margin-top: 0;
 }
 </style>
