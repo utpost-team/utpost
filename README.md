@@ -17,6 +17,7 @@ Plattform för friluftsdestinationer. Redaktionella guider, användarnas egna tu
 | [`docs/debt.md`](docs/debt.md) | Skuldinventering med status |
 | [`docs/known-issues.md`](docs/known-issues.md) | Kända brister i v1.0 |
 | [`docs/demo.md`](docs/demo.md) | Körschema för redovisningen |
+| [`docs/rapport.md`](docs/rapport.md) | Projektrapport (slutexamination) |
 | [`docs/decisions/`](docs/decisions/) | Hosting, databas, API-stil, CMS, serverless, rendering, AI-granskning |
 
 ## Arkitektur
