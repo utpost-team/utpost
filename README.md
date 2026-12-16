@@ -2,6 +2,50 @@
 
 Plattform för friluftsdestinationer. Redaktionella guider, användarnas egna turer och bilder.
 
+**Staging (molnet):** https://utpost-team.wonderfulstone-abf1c527.swedencentral.azurecontainerapps.io  
+**Health:** `curl -s https://utpost-team.wonderfulstone-abf1c527.swedencentral.azurecontainerapps.io/api/health`  
+**Seedade konton (lokal seed / staging efter kallstart):** `medlem@utpost.se` / `hemligt123`, `redaktor@utpost.se` / `hemligt123`
+
+## Dokumentation
+
+| Fil | Innehåll |
+| --- | --- |
+| [`docs/pipeline.md`](docs/pipeline.md) | CI-jobb, ruleset, tider |
+| [`docs/security.md`](docs/security.md) | Auth, OWASP, skanning |
+| [`docs/testing.md`](docs/testing.md) | Teststrategi |
+| [`docs/performance.md`](docs/performance.md) | Lighthouse före/efter, budget |
+| [`docs/debt.md`](docs/debt.md) | Skuldinventering med status |
+| [`docs/known-issues.md`](docs/known-issues.md) | Kända brister i v1.0 |
+| [`docs/demo.md`](docs/demo.md) | Körschema för redovisningen |
+| [`docs/decisions/`](docs/decisions/) | Hosting, databas, API-stil, CMS, serverless, rendering, AI-granskning |
+
+## Arkitektur
+
+```mermaid
+flowchart LR
+  B[Webbläsaren] --> K["Klienten: Vue i nginx"]
+  K -->|"/api, /graphql"| A["API: Express + GraphQL"]
+  A --> P[("Postgres")]
+  A --> M[("MongoDB")]
+  A -->|"guider och notiser"| C["Contentful"]
+  C -->|"webhook"| A
+  A -->|"bildvarianter"| F["Azure Function: process-image"]
+  subgraph ACA["Azure Container Apps staging"]
+    K
+    A
+    P
+    M
+  end
+  G["GitHub Actions"] -->|"images till GHCR, deploy"| ACA
+  G -->|"deploy"| F
+```
+
+**Var det kör.** Lokalt: fyra compose-tjänster (`postgres`, `mongo`, `api`, `client`) – se *Kom igång*. I molnet: samma api- och client-images som sidecars i en Container App, plus Postgres och Mongo utan volym (seed vid kallstart). Bildfunktionen är en egen Azure Function-app. Contentful ligger utanför Azure.
+
+**Vad som skiljer molnet från lokalt.** `API_UPSTREAM` är `api:4000` i compose och `localhost:4000` i Azure. Hemligheter (`JWT_SECRET`, DB-URL:er, funktionsnyckel) kommer ur Container Apps-secrets, inte ur repot. Staging skalar till noll; första anropet tar ~30 s.
+
+**Besluten bakom.** Hosting: [`docs/decisions/hosting.md`](docs/decisions/hosting.md). Databasdelning: [`docs/decisions/databas.md`](docs/decisions/databas.md). GraphQL/REST: [`docs/decisions/api-stil.md`](docs/decisions/api-stil.md). CMS: [`docs/decisions/cms.md`](docs/decisions/cms.md). Bilder: [`docs/decisions/serverless.md`](docs/decisions/serverless.md). Pipeline: [`docs/pipeline.md`](docs/pipeline.md).
+
 ## Branchstrategi
 
 GitHub Flow: `main` är alltid deploybar, feature-branches hålls korta och går
@@ -28,25 +72,23 @@ committa och deploya ofta och Git Flow är väl lämplig för det. Vi avser dock
 
 ## Kom igång
 
-Det finns två sätt. Båda kräver Docker.
+Målet: från klon till körande app. **Välj A om du bara har Docker.** Välj B om du vill ha hot reload.
 
-### A. Allt i Docker
+### A. Allt i Docker (snabbast för en ny utvecklare)
 
-Kräver bara Docker, inte Node.
+Kräver bara Docker (eller Podman), inte Node.
 
 ```bash
+git clone https://github.com/utpost-team/utpost.git
+cd utpost
 docker compose up --build -d
 ```
 
-Har du Node installerat gör `npm start` samma sak som första raden och `npm stop`
-samma sak som `docker compose down` (med podman om Docker saknas).
+Öppna http://localhost:3001. Health: http://localhost:3001/api/health. GraphiQL: http://localhost:3001/graphql.
 
-Compose startar fyra tjänster i bakgrunden: `postgres`, `mongo`, `api` och `client`.
-Vue-klienten (nginx) ligger på http://localhost:3001. API:et har ingen egen publicerad port utan nås
-via nginx-proxyn i klienten: http://localhost:3001/api/health och GraphiQL på http://localhost:3001/graphql.
-Seeden och migreringen sker av sig själv: compose sätter `SEED_ON_START=1`, så `api/src/boot.js` seedar och kör `migrate:logs` om databasen är tom (M6). Datan ligger sen kvar i volymerna. Följ
-loggarna med `docker compose logs -f`. Stoppa med `docker compose down` (lägg till
-`-v` för att tömma databaserna).
+Har du Node installerat gör `npm start` samma sak som `docker compose up --build -d` och `npm stop` samma sak som `docker compose down`.
+
+Compose startar `postgres`, `mongo`, `api` och `client`. API:et har ingen egen publicerad port – nginx i klienten proxar `/api` och `/graphql`. Seeden och `migrate:logs` körs av `api/src/boot.js` när databasen är tom (`SEED_ON_START=1`). Datan ligger kvar i volymerna tills du kör `docker compose down -v`. Loggar: `docker compose logs -f`.
 
 ### Docker-images och storlek (M4)
 
@@ -281,4 +323,8 @@ Varje merge till `main` byter sha i staging (också den här README-ändringen),
 
 ## Deploy
 
-Staging skapas en gång med `infra/azure/skapa-staging.sh` (identiteten för pipelinen med `infra/azure/identitet.sh`). Därefter deployar pipelinen vid varje merge till `main`: jobbet *Deploy → Azure staging* loggar in med GitHubs OIDC-token, byter image på `api` och `client` till commitens `sha-<7 tecken>`, väntar tills `/api/health` svarar med samma sha och röktestar `/graphql`. På en PR hoppas jobbet över, och det är inte en status check. Tider och länkar till körningarna står i [`docs/pipeline.md`](docs/pipeline.md).
+Staging skapas en gång med `infra/azure/skapa-staging.sh` (identiteten för pipelinen med `infra/azure/identitet.sh`). Därefter deployar pipelinen vid varje merge till `main`: jobbet *Deploy → Azure staging* loggar in med GitHubs OIDC-token, byter image på `api` och `client` till commitens `sha-<7 tecken>`, väntar tills `/api/health` svarar med samma sha och röktestar `/graphql`. Parallellt deployas bildfunktionen (*Deploy → Azure Functions*). På en PR hoppas båda deployjobben över; de är inte required checks. Tider och länkar: [`docs/pipeline.md`](docs/pipeline.md).
+
+**Så kommer din ändring till molnet:** branch → PR mot `main` → gröna jobb (Quality, Build, Integration, Image, Säkerhet, Prestanda) + en review → merge → push till `main` bygger om, publicerar images och deployar. Hemligheter bor i Azure Container Apps / Function App (skapade av skripten), inte i GitHub Secrets. Kontraktet för variabelnamn: [`.env.example`](.env.example).
+
+**Feature freeze (M12):** efter taggen `M12` går bara rättningar in. Se [`docs/demo.md`](docs/demo.md) och [`docs/known-issues.md`](docs/known-issues.md).

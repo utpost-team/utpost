@@ -126,6 +126,11 @@ Regeln ovan avgör tabell för tabell:
 - **Ingen transaktion över databaserna.** Tas en användare bort i Postgres blir hens turer kvar i Mongo. Det kräver ett städsteg i koden, eftersom ingen främmande nyckel kan göra det.
 - **Molnet i M6:** två hanterade databaser (t.ex. Postgres hos molnleverantören och MongoDB Atlas), eller två containrar med beständiga volymer. Två hemligheter att rotera. Lösenorden som i dag står i `config.js` och `compose.yml` (kursens skuld 7) flyttas till molnets hemlighetshantering.
 
+## Vad som hade fått oss att byta
+
+- **En tur närmar sig 16 MB:** om mätpunkter per sekund gör dokumentet för stort delar vi `logs` i bucket-dokument (står under *Storlek och gräns*) i stället för ett dokument per tur.
+- **Skrivningar till loggar från flera klienter samtidigt med krav på tvärdatabas-konsistens:** då antingen allt i Postgres (alternativ A) eller Mongo som replica set med transaktioner – vår fristående Mongo räcker inte.
+
 ## Läget efter M5: loggarna är flyttade, resten av planen väntar
 
 M5 genomför den första delen av migreringen ovan, avgränsad till mätpunkterna:

@@ -86,6 +86,11 @@ Ingenting i imagerna vet att de kör i Azure. Det som låser oss är tre filer, 
 
 Det är också argumentet för att bygga images i vår egen pipeline i stället för plattformens byggverktyg (som `az containerapp up --source`): då är det bara deploysteget som är Azure-specifikt.
 
+## Vad som hade fått oss att byta
+
+- **Riktiga användardata i staging:** om staging ska behålla turer mellan passen byter vi sidecars mot Azure Database for PostgreSQL + Cosmos/Atlas och sätter `SEED_ON_START=0` (samma tabell som under *Staging och produktion*).
+- **Kallstart över ~5 s som produktkrav:** om första anropet måste svara snabbt sätter vi `minReplicas: 1` (kostar kvot) eller flyttar till App Service/VM som alltid är varm.
+
 ## Konsekvenser
 
 - **Kallstarten:** 28 s från första anropet till att `/api/health` svarar `"ok":true`, uppmätt 2026-11-03 med `time curl` när `utpost-team` stod på 0 replicas. Tiden är fyra containrar som startar, API:t som väntar på Postgres och seedar om båda databaserna. Första besökaren efter en paus (5 min utan trafik) väntar alltså en halv minut. Samma sak syns i Deploy-jobbet: första försöket i väntesteget fick inget svar medan den nya revisionen startade.

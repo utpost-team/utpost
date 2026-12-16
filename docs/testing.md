@@ -74,6 +74,11 @@ Vi behövde bestämma vad som ska testas, på vilken nivå, och vad vi medvetet 
 - **Vue Testing Library vs. `@vue/test-utils` direkt.** Test-utils ger åtkomst till komponentens interna state, vilket lockar till tester som går sönder vid refaktorering. Testing Library tvingar oss att testa det användaren ser.
 - **E2E (t.ex. Playwright) nu vs. senare.** E2E kräver att API och databas körs i CI. Komponenttester med mockat API ger det mesta av nyttan till en bråkdel av kostnaden just nu.
 
+## Vad som hade fått oss att byta
+
+- **Regressionsbuggar som bara syns i riktig browser mot staging** (t.ex. nginx-proxy, cookies, kallstart): då tar vi in Playwright E2E i CI mot compose eller staging.
+- **Mocken divergerar från API:et mer än en gång per sprint:** då ersätter vi `vi.mock('@urql/vue')` med MSW mot inspelade GraphQL-svar, eller fler integrationstester i `api/`.
+
 ## Konsekvenser
 
 - **Bra:** testerna är snabba och kräver varken nätverk eller databas, så de kan köras i varje PR. Testdatan är typad mot kontraktet.
