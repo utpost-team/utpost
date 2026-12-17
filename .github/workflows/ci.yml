@@ -72,6 +72,21 @@ jobs:
       - run: npm run seed # tomma tabeller → testdata, exakt som lokalt
       - run: npm run migrate:logs # mätpunkterna till Mongo, och avslutar med felkod om antalen inte stämmer
       - run: npm run test:api
+  # VG: Hadolint läser Dockerfilerna som text och säger nej till dåliga mönster, innan något byggs.
+  # Actionen är låst på commit (v3.5.0), och den låser i sin tur hadolint v2.15.1 med digest.
+  dockerfiles:
+    name: Dockerfiles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hadolint – api/Dockerfile
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: api/Dockerfile
+      - name: Hadolint – client/Dockerfile
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: client/Dockerfile
   # M8: Säkerhet – parallellt med Quality, billigast först. Krävs av rulesetet på main.
   security:
     name: Säkerhet
