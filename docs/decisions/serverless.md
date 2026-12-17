@@ -25,7 +25,13 @@ Skuld 8, "timeouts vid last": före M7 gjorde `POST /api/photos` hela bildarbete
 
 ## Motivering
 
-Azure Functions räcker för Utpost: vi har en funktion med en HTTP-trigger och några få bilder i minuten, och staging, identiteten och pipelinen finns redan i samma Azure-prenumeration. Mätningen visar att flytten löser skulden, och gratiskvoten gör att det kostar 0 kr. Vi hade bytt om (1) kallstarten blir ett problem för användarna och always-ready kostar mer än en worker i containern, (2) teamet flyttar till AWS, då är Lambda med Serverless Framework eller SAM det naturliga, eller (3) bilderna blir så många att en kö med batchbearbetning blir billigare än en körning per bild.
+Azure Functions räcker för Utpost: vi har en funktion med en HTTP-trigger och några få bilder i minuten, och staging, identiteten och pipelinen finns redan i samma Azure-prenumeration. Mätningen visar att flytten löser skulden, och gratiskvoten gör att det kostar 0 kr.
+
+## Vad som hade fått oss att byta
+
+- **Kallstart > ~2 s som användarna klagar på:** då höjer vi `HTTP_CONCURRENCY`, betalar always-ready, eller tar tillbaka en worker i API-containern.
+- **Teamet flyttar till AWS:** Lambda med Serverless Framework eller SAM (Azure stöds inte i SF v4).
+- **Många bilder per minut där batch är billigare:** kö + worker i stället för en HTTP-körning per bild.
 
 ## Mätning före/efter
 

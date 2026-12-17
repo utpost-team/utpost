@@ -53,6 +53,11 @@ Fälten är döpta enligt JavaScript/klient-standard med camelCase (`lengthKm`, 
 
 **Valt:** En hybridlösning där GraphQL används för innehållshämtning och dataintensiva vyer, medan REST sköter infrastruktur, auth och filströmmar.
 
+## Vad som hade fått oss att byta
+
+- **Fler än två klienter (t.ex. mobil + web) som behöver exakt samma vyaggregat:** då väger BFF/sammansatta REST-endpoints tyngre än att varje klient ska skriva egna GraphQL-frågor.
+- **Filuppladdning och auth måste in i samma protokoll av compliance-skäl:** då utvärderar vi att flytta dem till GraphQL (multipart/subscriptions) trots komplexiteten vi valde bort.
+
 ## Konsekvenser
 
 - **Felhantering (200 med errors):** GraphQL svarar oftast med HTTP status 200 även om delar av frågan misslyckas. Klienten kan inte förlita sig på `response.ok` utan måste kontrollera `body.errors`, vilket vår hjälpare `gql()` i `client/src/graphql.ts` gör.
